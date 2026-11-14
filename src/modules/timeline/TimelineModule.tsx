@@ -80,8 +80,13 @@ export function TimelineModule() {
     if (e.case_id) { window.location.hash = 'cases'; return }
   }
 
-  if (!s.familyId) return <section className={cardCls}><p className={mutedText}>Select a family to view the unified patient timeline.</p></section>
-  if (!s.selectedPatientId) return <section className={cardCls}><p className={mutedText}>Select a patient (Patients module) to view timeline events across encounters, clinical records, and documents.</p></section>
+  if (!s.familyId || !s.selectedPatientId) return (
+    <section className={cardCls}>
+      <h2 className="text-xl font-semibold tracking-tight">Unified medical timeline</h2>
+      <p className={`${mutedText} mt-2`}>Timeline is specific to a member and can’t be viewed untethered. Select a <strong>family</strong> and <strong>member</strong> from the sidebar or the member dashboard.</p>
+      <button className={`${btnSecondary} mt-3`} onClick={() => { window.location.hash = 'dashboard' }}>Back to member dashboard</button>
+    </section>
+  )
 
   return (
     <div className="space-y-6">
@@ -89,8 +94,12 @@ export function TimelineModule() {
       <section className={cardCls}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight">Unified medical timeline</h2>
-            <p className={`${mutedText} mt-1`}>Chronological events sorted by clinical/event date (not upload date). Missing dates are clearly labelled. Trace events to source modules/case/encounter/document context.</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button className={`${btnSecondary} text-xs`} onClick={() => { window.location.hash = 'dashboard' }}>← Member dashboard</button>
+              <span className={mutedText}>Member: <strong className="text-foreground/80">{s.selectedPatient?.preferred_name || s.selectedPatient?.legal_name || '—'}</strong></span>
+            </div>
+            <h2 className="mt-2 text-xl font-semibold tracking-tight">Unified medical timeline</h2>
+            <p className={`${mutedText} mt-1`}>Chronological events for this member, sorted by clinical/event date (not upload date). Missing dates are clearly labelled. Trace events to source modules/case/encounter/document context.</p>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:w-[620px]">
             <Field label="Case filter"><select className={inputCls} value={caseId} onChange={e => setCaseId(e.target.value)}><option value="">All cases</option>{cases.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></Field>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
-import { Banner, Field, btnPrimary, cardCls, inputCls, mutedText, useAppState } from '@/modules/AppState'
+import { Banner, Field, btnPrimary, btnSecondary, cardCls, inputCls, mutedText, useAppState } from '@/modules/AppState'
 
 export function MedicationSchedulesModule() {
   const s = useAppState()
@@ -22,14 +22,18 @@ export function MedicationSchedulesModule() {
   async function loadAdherence(id: string) { if(!s.familyId) return; const r = await api.listMedicationAdherence(s.familyId, id, s.userId||undefined); setAdherence(r.data||[]) }
   useEffect(()=>{ setSelected(null); setAdherence([]); s.run('med-schedules', load) }, [s.familyId, s.selectedPatientId, s.userId])
 
-  if (!s.familyId || !s.selectedPatientId) return <section className={cardCls}><h2 className="text-xl font-semibold">Medication schedules & reminders</h2><p className={`${mutedText} mt-2`}>Select a family and patient to manage schedules, reminders, and adherence notes.</p></section>
+  if (!s.familyId || !s.selectedPatientId) return <section className={cardCls}><h2 className="text-xl font-semibold">Medication schedules & reminders</h2><p className={`${mutedText} mt-2`}>Medication schedules are specific to a member and can’t be viewed untethered. Select a <strong>family</strong> and <strong>member</strong> from the sidebar or the member dashboard.</p><button className={`${btnSecondary} mt-3`} onClick={() => { window.location.hash = 'dashboard' }}>Back to member dashboard</button></section>
 
   return (
     <div className="space-y-6">
       <Banner error={s.error} notice={s.notice} />
       <section className={cardCls}>
-        <h2 className="text-xl font-semibold tracking-tight">Medication schedule and reminders</h2>
-        <p className={`${mutedText} mt-1`}>User-entered schedules with start/end, adherence notes, and reminder preferences. <strong>Important:</strong> this does not infer active medication from old prescriptions. Clearly distinguish prescribed orders from user-confirmed active medication. Reminders are opt-in and notification permissions must be respected by delivery clients.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button className={`${btnSecondary} text-xs`} onClick={() => { window.location.hash = 'dashboard' }}>← Member dashboard</button>
+          <span className={mutedText}>Member: <strong className="text-foreground/80">{s.selectedPatient?.preferred_name || s.selectedPatient?.legal_name || '—'}</strong></span>
+        </div>
+        <h2 className="mt-2 text-xl font-semibold tracking-tight">Medication schedule and reminders</h2>
+        <p className={`${mutedText} mt-1`}>User-entered schedules with start/end, adherence notes, and reminder preferences for this member. <strong>Important:</strong> this does not infer active medication from old prescriptions. Clearly distinguish prescribed orders from user-confirmed active medication. Reminders are opt-in and notification permissions must be respected by delivery clients.</p>
         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           <Field label="Medication name"><input className={inputCls} value={form.medication_name} onChange={e=>setForm(f=>({...f,medication_name:e.target.value}))} /></Field>
           <Field label="Link prescribed order (optional reference)"><select className={inputCls} value={form.medication_order_id} onChange={e=>{ const id=e.target.value; const o=orders.find(x=>x.id===id); setForm(f=>({...f, medication_order_id:id, medication_name: o?.medication_name || f.medication_name, schedule_source: id ? 'prescribed_reference' : f.schedule_source })) }}><option value="">None</option>{orders.map(o=><option key={o.id} value={o.id}>{o.medication_name} ({o.status})</option>)}</select></Field>

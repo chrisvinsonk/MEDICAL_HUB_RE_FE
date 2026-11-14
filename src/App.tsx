@@ -14,8 +14,12 @@ import { TimelineModule } from '@/modules/timeline/TimelineModule'
 
 function keyFromHash(): NavKey {
   const h = (window.location.hash || '#dashboard').replace('#', '')
-  const aliases: Record<string, NavKey> = { families: 'members', patients: 'members', taxonomy: 'masterdata', appointments: 'dashboard', interoperability: 'dashboard', export: 'dashboard', clinical: 'dashboard' }
+  const aliases: Record<string, NavKey> = {
+    families: 'members', patients: 'members', taxonomy: 'masterdata',
+    appointments: 'dashboard', interoperability: 'dashboard', export: 'dashboard', clinical: 'dashboard', labtrends: 'dashboard',
+  }
   const resolved = aliases[h] || h
+  // timeline/medschedules are patient-tethered screens opened from the member dashboard (not sidebar nav)
   const keys: NavKey[] = ['dashboard','members','cases','records','medschedules','insurance','timeline','documents','masterdata']
   return (keys as string[]).includes(resolved) ? (resolved as NavKey) : 'dashboard'
 }

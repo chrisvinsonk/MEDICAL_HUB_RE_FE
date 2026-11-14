@@ -1,9 +1,7 @@
 import React from 'react'
 import {
-  Activity,
   BriefcaseMedical,
   ChevronDown,
-  Clock3,
   Database,
   FileStack,
   FileText,
@@ -34,8 +32,6 @@ const navItems: Array<{ key: NavKey; label: string; icon: React.ComponentType<{ 
   { key: 'cases', label: '2. Cases', icon: BriefcaseMedical },
   { key: 'records', label: '3. Encounters & Lab Tests', icon: FileText },
   { key: 'documents', label: '4. Documents', icon: FileStack },
-  { key: 'timeline', label: 'Timeline', icon: Clock3 },
-  { key: 'medschedules', label: 'Med Schedules', icon: Activity },
   { key: 'insurance', label: 'Insurance & Claims', icon: FileStack },
   { key: 'masterdata', label: 'Master Data', icon: Database },
 ]
@@ -153,7 +149,8 @@ export function SidebarLayout({
     }
   }, [collapsed])
 
-  const activeLabel = navItems.find((i) => i.key === active)?.label
+  const extraLabels: Partial<Record<NavKey, string>> = { timeline: 'Timeline', medschedules: 'Medication schedules' }
+  const activeLabel = navItems.find((i) => i.key === active)?.label || extraLabels[active]
 
   const SidebarContent = ({ mobile = false }: { mobile?: boolean }) => (
     <>
