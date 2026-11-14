@@ -153,7 +153,23 @@ export function DashboardModule() {
         </div>
       </section>
 
-
+      {/* Patient tools (home screen dashboard) */}
+      <section className={cardCls}>
+        <h3 className="text-lg font-semibold">Timeline &amp; medication schedules</h3>
+        <p className={`${mutedText} mt-1`}>Patient-specific tools for <strong>{memberName}</strong>.</p>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button onClick={() => { window.location.hash = 'timeline' }} className="group rounded-xl border border-border p-4 text-left transition hover:border-primary/40 hover:bg-accent/30">
+            <p className="font-medium">Unified timeline</p>
+            <p className={`${mutedText} mt-1`}>Chronological encounters, clinical records, and documents for this member.</p>
+            <span className="mt-3 inline-flex text-sm font-medium text-primary">Open timeline →</span>
+          </button>
+          <button onClick={() => { window.location.hash = 'medschedules' }} className="group rounded-xl border border-border p-4 text-left transition hover:border-primary/40 hover:bg-accent/30">
+            <p className="font-medium">Medication schedules &amp; reminders</p>
+            <p className={`${mutedText} mt-1`}>User-entered schedules, opt-in reminders, and adherence notes for this member.</p>
+            <span className="mt-3 inline-flex text-sm font-medium text-primary">Open schedules →</span>
+          </button>
+        </div>
+      </section>
 
       {/* At a glance */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">

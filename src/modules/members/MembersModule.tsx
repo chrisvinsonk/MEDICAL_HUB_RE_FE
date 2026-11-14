@@ -48,24 +48,6 @@ export function MembersModule() {
         <p className={`${mutedText} mt-1`}>Every member is a patient. Add, select, and update members here; use the global family/member selector on every screen.</p>
         {!s.familyId ? <p className={`${mutedText} mt-4`}>Select or create a family to manage members.</p> : (
           <div className="mt-4 space-y-6">
-            {s.selectedPatient && (
-              <div className="rounded-xl border border-border bg-muted/20 p-4">
-                <h3 className="text-lg font-semibold">Patient profile: {s.selectedPatient.preferred_name || s.selectedPatient.legal_name}</h3>
-                <p className={`${mutedText} mt-1`}>Timeline and medication schedules are specific to this member. Open them from the patient profile.</p>
-                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <button onClick={() => { window.location.hash = 'timeline' }} className="group rounded-xl border border-border bg-card p-4 text-left transition hover:border-primary/40 hover:bg-accent/30">
-                    <p className="font-medium">Unified timeline</p>
-                    <p className={`${mutedText} mt-1`}>Chronological encounters, clinical records, and documents for this member.</p>
-                    <span className="mt-3 inline-flex text-sm font-medium text-primary">Open timeline →</span>
-                  </button>
-                  <button onClick={() => { window.location.hash = 'medschedules' }} className="group rounded-xl border border-border bg-card p-4 text-left transition hover:border-primary/40 hover:bg-accent/30">
-                    <p className="font-medium">Medication schedules &amp; reminders</p>
-                    <p className={`${mutedText} mt-1`}>User-entered schedules, opt-in reminders, and adherence notes for this member.</p>
-                    <span className="mt-3 inline-flex text-sm font-medium text-primary">Open schedules →</span>
-                  </button>
-                </div>
-              </div>
-            )}
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
             <div className="space-y-3 rounded-xl border border-border p-4">
               <h3 className="font-medium">Add or edit member</h3>
@@ -103,7 +85,6 @@ export function MembersModule() {
                   <p className={`${mutedText} mt-1 text-xs`}>ID: {p.id}</p>
                 </button>
               ))}
-            </div>
             </div>
           </div>
         )}
