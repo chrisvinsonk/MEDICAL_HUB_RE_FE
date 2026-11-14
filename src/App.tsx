@@ -36,8 +36,8 @@ function AppShell() {
     setActive(key)
   }
 
-  return (
-    <SidebarLayout active={active} onNavigate={navigate} subtitle="Sidebar-navigated modules for family, patient, cases, records, and documents">
+  const content = (
+    <>
       {active === 'dashboard' && <DashboardModule />}
       {active === 'families' && <FamiliesModule />}
       {active === 'patients' && <PatientsModule />}
@@ -52,6 +52,14 @@ function AppShell() {
       {active === 'interoperability' && <InteroperabilityModule />}
       {active === 'timeline' && <TimelineModule />}
       {active === 'documents' && <DocumentsModule />}
+    </>
+  )
+
+  return (
+    <SidebarLayout active={active} onNavigate={navigate} subtitle="Sidebar-navigated modules for family, patient, cases, records, and documents">
+      <div key={active} className="animate-module-switch">
+        {content}
+      </div>
     </SidebarLayout>
   )
 }

@@ -136,3 +136,24 @@
     @apply flex flex-col gap-6;
   }
 }
+
+@keyframes module-switch-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-module-switch {
+  animation: module-switch-in 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-module-switch {
+    animation: none;
+  }
+}
