@@ -210,7 +210,7 @@ export function DocumentsModule() {
               <Field label="Document date"><input type="date" className={inputCls} value={metaForm.document_date} onChange={e=>setMetaForm(m=>({...m,document_date:e.target.value}))} /></Field>
               <Field label="Files"><input ref={inputRef} className={inputCls} type="file" multiple accept="application/pdf,image/jpeg,image/png" capture="environment" onChange={e=>{ if(e.target.files?.length) enqueue(e.target.files); e.currentTarget.value=''; }} /></Field>
             </div>
-            <p className={`${mutedText} mt-2`}>Mobile camera capture: use file picker (HTTPS + supported browser required for camera prompt). Multipage scan: add pages below and assemble to one PDF before upload. Queue retries available per file.</p>
+            <p className={`${mutedText} mt-2`}>Mobile camera capture: use file picker (secure context required — HTTPS or localhost — in a supported browser for camera prompt). Multipage scan: add pages below and assemble to one PDF before upload. Queue retries available per file.</p>
             {queue.length>0 && (
               <ul className="mt-3 space-y-2 max-h-48 overflow-auto">
                 {queue.map(it => (
@@ -227,7 +227,7 @@ export function DocumentsModule() {
 
           <div className="mt-4 rounded-xl border border-border p-4 space-y-3">
             <h3 className="font-medium">Multipage capture → PDF</h3>
-            <p className={mutedText}>Add/reorder/retake image pages, then assemble into a single PDF and upload. Best on mobile over HTTPS in supported browsers (camera permission prompt required). Basic image quality checks run on added pages; retake/reorder before assembling to a single PDF.</p>
+            <p className={mutedText}>Add/reorder/retake image pages, then assemble into a single PDF and upload. Best on mobile in a secure context (HTTPS, or localhost for dev) in supported browsers (camera permission prompt required). Heuristic image quality checks run on added pages; retake/reorder before assembling to a single PDF.</p>
             <input className={inputCls} type="file" multiple accept="image/jpeg,image/png" capture="environment" onChange={e=>{ if(e.target.files?.length) addPages(e.target.files); e.currentTarget.value=''; }} />
             {pages.length>0 && (
               <div className="space-y-2">
