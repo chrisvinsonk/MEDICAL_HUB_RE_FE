@@ -8,7 +8,6 @@ function Empty({ label }: { label: string }) {
 
 export function DashboardModule() {
   const s = useAppState()
-  const [newFamilyName, setNewFamilyName] = useState('')
   const [cases, setCases] = useState<any[]>([])
   const [encounters, setEncounters] = useState<any[]>([])
   const [medOrders, setMedOrders] = useState<any[]>([])
@@ -55,56 +54,33 @@ export function DashboardModule() {
       <section className={cardCls}>
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h2 className="text-2xl font-semibold text-foreground">Patient overview dashboard</h2>
-            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Patient-scoped summary with active cases, allergies, current medication list, recent encounters, recent documents, and timeline entry points. Data shown is only what is recorded (no invented clinical summaries). Empty states distinguish missing/unrecorded data.</p>
+            <h2 className="text-2xl font-semibold text-foreground">Overview dashboard</h2>
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Family and member selection is available on every screen (top bar). This dashboard summarizes the selected member’s recorded clinical information: active cases, allergies, current medications, recent encounters, recent documents, and timeline entry points. Empty states distinguish missing/unrecorded data.</p>
           </div>
-          <div className="grid w-full gap-3 sm:grid-cols-2 lg:w-[560px]">
-            <Field label="Acting user ID (optional)">
-              <input className={inputCls} value={s.userId} onChange={e => s.setUserId(e.target.value)} placeholder="UUID for scoped access" />
+          <div className="w-full max-w-md">
+            <Field label="Acting user ID (optional, for scoped access)">
+              <input className={inputCls} value={s.userId} onChange={e => s.setUserId(e.target.value)} placeholder="UUID" />
             </Field>
-            <Field label="Selected family">
-              <select className={inputCls} value={s.familyId} onChange={e => s.setFamilyId(e.target.value)}>
-                <option value="">Select family</option>
-                {s.families.map(f => <option key={f.id} value={f.id}>{f.name} {f.membership_role ? `(${f.membership_role})` : ''}</option>)}
-              </select>
-            </Field>
-            <div className="sm:col-span-2">
-              <Field label="Selected patient (drives dashboard)">
-                <select className={inputCls} value={s.selectedPatientId} onChange={e => s.setSelectedPatientId(e.target.value)} disabled={!s.familyId}>
-                  <option value="">{s.familyId ? 'Select patient' : 'Select family first'}</option>
-                  {s.patients.map(pt => <option key={pt.id} value={pt.id}>{pt.preferred_name || pt.legal_name}</option>)}
-                </select>
-              </Field>
-            </div>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <button className={btnSecondary} onClick={() => s.run('families', s.refreshFamilies)} disabled={!!s.loading}>Refresh families</button>
           <button className={btnSecondary} onClick={() => s.run('family', () => s.refreshFamilyData())} disabled={!s.familyId || !!s.loading}>Refresh family data</button>
           <button className={btnSecondary} onClick={() => s.run('patient-overview', loadPatientOverview)} disabled={!s.selectedPatientId || !!s.loading}>Refresh overview</button>
-          {s.selectedFamily && <span className="rounded-full bg-muted px-3 py-2 text-xs font-medium text-foreground/80">Family: {s.selectedFamily.name}</span>}
           {s.loading && <span className="text-sm text-muted-foreground">Loading {s.loading}…</span>}
         </div>
         <div className="mt-4"><Banner error={s.error} notice={s.notice} /></div>
       </section>
 
-      <section className={cardCls}>
-        <h3 className="text-lg font-semibold text-foreground">Create family workspace</h3>
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <input className={inputCls} value={newFamilyName} onChange={e => setNewFamilyName(e.target.value)} placeholder="Family name" />
-          <button className={btnPrimary} onClick={() => s.run('create-family', async () => { if (!newFamilyName.trim()) throw new Error('Family name required'); await api.createFamily(newFamilyName.trim(), s.userId || undefined); setNewFamilyName(''); s.setNotice('Family created'); await s.refreshFamilies() })}>Create</button>
-        </div>
-      </section>
-
-      {!s.familyId ? <section className={cardCls}><Empty label="No family selected. Select or create a family to view workspace and patient data." /></section> : !s.selectedPatientId ? (
+      {!s.familyId ? <section className={cardCls}><Empty label="No family selected. Use the bar above (available on every screen) to select or create a family." /></section> : !s.selectedPatientId ? (
         <section className={cardCls}>
           <h3 className="text-lg font-semibold">Workspace summary</h3>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-xl bg-muted/50 p-4"><p className="text-sm text-muted-foreground">Families</p><p className="mt-1 text-2xl font-semibold text-foreground">{s.families.length}</p></div>
-            <div className="rounded-xl bg-muted/50 p-4"><p className="text-sm text-muted-foreground">Active members</p><p className="mt-1 text-2xl font-semibold text-foreground">{activeMemberships.length}</p></div>
-            <div className="rounded-xl bg-muted/50 p-4"><p className="text-sm text-muted-foreground">Visible patients</p><p className="mt-1 text-2xl font-semibold text-foreground">{s.patients.length}</p></div>
+            <div className="rounded-xl bg-muted/50 p-4"><p className="text-sm text-muted-foreground">Active memberships</p><p className="mt-1 text-2xl font-semibold text-foreground">{activeMemberships.length}</p></div>
+            <div className="rounded-xl bg-muted/50 p-4"><p className="text-sm text-muted-foreground">Members</p><p className="mt-1 text-2xl font-semibold text-foreground">{s.patients.length}</p></div>
           </div>
-          <p className={`${mutedText} mt-4`}>Select a patient above to load patient-scoped overview (active cases, allergies, current medications, recent encounters, recent documents, timeline).</p>
+          <p className={`${mutedText} mt-4`}>Select a member in the global bar to load member-scoped overview (active cases, allergies, current medications, recent encounters, recent documents, timeline).</p>
         </section>
       ) : (
         <>

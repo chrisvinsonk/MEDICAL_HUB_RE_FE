@@ -3,6 +3,7 @@ import {
   Activity,
   BriefcaseMedical,
   Clock3,
+  Database,
   FileStack,
   FileText,
   HeartPulse,
@@ -10,19 +11,16 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Tags,
   Users,
-  UserRound,
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ContextBar } from '@/components/layout/ContextBar'
 
 export type NavKey =
   | 'dashboard'
-  | 'families'
-  | 'patients'
+  | 'members'
   | 'clinical'
-  | 'taxonomy'
   | 'cases'
   | 'records'
   | 'appointments'
@@ -30,15 +28,14 @@ export type NavKey =
   | 'labtrends'
   | 'insurance'
   | 'interoperability'
-  | 'documents'
   | 'timeline'
+  | 'documents'
+  | 'masterdata'
 
 const navItems: Array<{ key: NavKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { key: 'families', label: 'Family & Members', icon: Users },
-  { key: 'patients', label: 'Patients', icon: UserRound },
+  { key: 'members', label: 'Members', icon: Users },
   { key: 'clinical', label: 'Access & Clinical', icon: HeartPulse },
-  { key: 'taxonomy', label: 'Taxonomy & Providers', icon: Tags },
   { key: 'cases', label: 'Cases', icon: BriefcaseMedical },
   { key: 'records', label: 'Clinical Records', icon: FileText },
   { key: 'appointments', label: 'Appointments', icon: Clock3 },
@@ -48,6 +45,7 @@ const navItems: Array<{ key: NavKey; label: string; icon: React.ComponentType<{ 
   { key: 'interoperability', label: 'FHIR / Export', icon: FileText },
   { key: 'timeline', label: 'Timeline', icon: Clock3 },
   { key: 'documents', label: 'Documents', icon: FileStack },
+  { key: 'masterdata', label: 'Master Data', icon: Database },
 ]
 
 function NavButton({
@@ -268,7 +266,10 @@ export function SidebarLayout({
           {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
         </header>
         <main className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-          <div className="space-y-6">{children}</div>
+          <div className="space-y-6">
+            <ContextBar />
+            {children}
+          </div>
         </main>
         <footer className="mx-auto w-full max-w-7xl px-4 pb-6 pt-2 text-center text-xs text-muted-foreground sm:px-6 lg:px-8">
           Kunnankada Tech Inc. 2026

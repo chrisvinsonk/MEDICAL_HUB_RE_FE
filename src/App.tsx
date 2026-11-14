@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react'
 import { SidebarLayout, type NavKey } from '@/components/layout/SidebarLayout'
 import { AppStateProvider } from '@/modules/AppState'
 import { DashboardModule } from '@/modules/dashboard/DashboardModule'
-import { FamiliesModule } from '@/modules/families/FamiliesModule'
-import { PatientsModule } from '@/modules/patients/PatientsModule'
+import { MembersModule } from '@/modules/members/MembersModule'
 import { ClinicalBackgroundModule } from '@/modules/clinical/ClinicalBackgroundModule'
-import { TaxonomyProvidersModule } from '@/modules/taxonomy/TaxonomyProvidersModule'
+import { MasterDataModule } from '@/modules/master-data/MasterDataModule'
 import { CasesModule } from '@/modules/cases/CasesModule'
 import { ClinicalRecordsModule } from '@/modules/clinical-records/ClinicalRecordsModule'
 import { AppointmentsModule } from '@/modules/appointments/AppointmentsModule'
@@ -18,8 +17,10 @@ import { TimelineModule } from '@/modules/timeline/TimelineModule'
 
 function keyFromHash(): NavKey {
   const h = (window.location.hash || '#dashboard').replace('#', '')
-  const keys: NavKey[] = ['dashboard','families','patients','clinical','taxonomy','cases','records','appointments','medschedules','labtrends','insurance','interoperability','documents','timeline']
-  return (keys as string[]).includes(h) ? (h as NavKey) : 'dashboard'
+  const aliases: Record<string, NavKey> = { families: 'members', patients: 'members', taxonomy: 'masterdata' }
+  const resolved = aliases[h] || h
+  const keys: NavKey[] = ['dashboard','members','clinical','cases','records','appointments','medschedules','labtrends','insurance','interoperability','timeline','documents','masterdata']
+  return (keys as string[]).includes(resolved) ? (resolved as NavKey) : 'dashboard'
 }
 
 function AppShell() {
@@ -39,10 +40,9 @@ function AppShell() {
   const content = (
     <>
       {active === 'dashboard' && <DashboardModule />}
-      {active === 'families' && <FamiliesModule />}
-      {active === 'patients' && <PatientsModule />}
+      {active === 'members' && <MembersModule />}
       {active === 'clinical' && <ClinicalBackgroundModule />}
-      {active === 'taxonomy' && <TaxonomyProvidersModule />}
+      {active === 'masterdata' && <MasterDataModule />}
       {active === 'cases' && <CasesModule />}
       {active === 'records' && <ClinicalRecordsModule />}
       {active === 'appointments' && <AppointmentsModule />}
