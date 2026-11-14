@@ -47,8 +47,7 @@ export function MembersModule() {
         <h2 className="text-xl font-semibold tracking-tight">Members</h2>
         <p className={`${mutedText} mt-1`}>Every member is a patient. Add, select, and update members here; use the global family/member selector on every screen.</p>
         {!s.familyId ? <p className={`${mutedText} mt-4`}>Select or create a family to manage members.</p> : (
-          <div className="mt-4 space-y-6">
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
+          <div className="mt-4 grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
             <div className="space-y-3 rounded-xl border border-border p-4">
               <h3 className="font-medium">Add or edit member</h3>
               <Field label="Legal name"><input className={inputCls} value={form.legal_name} onChange={e => setForm(st => ({ ...st, legal_name: e.target.value }))} /></Field>
