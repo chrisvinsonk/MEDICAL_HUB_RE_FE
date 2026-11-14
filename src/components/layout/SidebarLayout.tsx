@@ -94,13 +94,11 @@ export function SidebarLayout({
   active,
   onNavigate,
   title = 'MEDICAL HUB',
-  subtitle,
   children,
 }: {
   active: NavKey
   onNavigate: (key: NavKey) => void
   title?: string
-  subtitle?: string
   children: React.ReactNode
 }) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
@@ -262,8 +260,7 @@ export function SidebarLayout({
         )}
       >
         <header className="hidden border-b border-border/70 bg-background/90 px-6 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/70 lg:block xl:px-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{activeLabel}</p>
-          {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+          <p className="text-base font-semibold tracking-tight text-foreground">{activeLabel}</p>
         </header>
         <main className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
           <div className="space-y-6">

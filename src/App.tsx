@@ -56,7 +56,7 @@ function AppShell() {
   )
 
   return (
-    <SidebarLayout active={active} onNavigate={navigate} subtitle="Sidebar-navigated modules for family, patient, cases, records, and documents">
+    <SidebarLayout active={active} onNavigate={navigate}>
       <div key={active} className="animate-module-switch">
         {content}
       </div>
