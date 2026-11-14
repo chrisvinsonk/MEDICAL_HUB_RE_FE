@@ -25,13 +25,7 @@ export const api = {
   listPatients: (familyId: string, userId?: string) => request<{ data: any[] }>(`/v1/patients?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
   createPatient: (familyId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/patients`, { method: 'POST', body: JSON.stringify({ ...body, family_id: familyId }), familyId, userId }),
   updatePatient: (familyId: string, patientId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/patients/${patientId}`, { method: 'PUT', body: JSON.stringify(body), familyId, userId }),
-  listAccessGrants: (familyId: string, patientId: string, userId?: string) => request<{ data: any[] }>(`/v1/families/${familyId}/patients/${patientId}/access-grants`, { familyId, userId }),
-  upsertAccessGrant: (familyId: string, patientId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/families/${familyId}/patients/${patientId}/access-grants`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
-  revokeAccessGrant: (familyId: string, patientId: string, grantId: string, userId?: string) => request<{ data: any }>(`/v1/families/${familyId}/patients/${patientId}/access-grants/${grantId}/revoke`, { method: 'POST', body: JSON.stringify({}), familyId, userId }),
-  listAllergies: (familyId: string, patientId: string, userId?: string) => request<{ data: any[] }>(`/v1/patients/${patientId}/allergies?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
-  addAllergy: (familyId: string, patientId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/patients/${patientId}/allergies`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
-  listConditions: (familyId: string, patientId: string, userId?: string) => request<{ data: any[] }>(`/v1/patients/${patientId}/conditions?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
-  addCondition: (familyId: string, patientId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/patients/${patientId}/conditions`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+
 
   // M3 taxonomy
   listSpecialities: (params: { active?: string; q?: string } = {}, familyId?: string, userId?: string) => {

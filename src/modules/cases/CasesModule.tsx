@@ -63,8 +63,10 @@ export function CasesModule() {
 
   useEffect(() => { s.run('m3-cases-init', async () => { await Promise.all([loadRefs(), loadCases()]) }) }, [s.familyId, s.userId])
   useEffect(() => { if (s.familyId) s.run('cases', loadCases) }, [s.selectedPatientId, filters.status, filters.speciality_id])
-  useEffect(() => { if (selectedId) s.run('case-detail', () => loadDetail(selectedId)) }, [selectedId])
+  useEffect(() => { if (selectedId) { s.setSelectedCaseId(selectedId); s.run('case-detail', () => loadDetail(selectedId)) } }, [selectedId])
+  useEffect(() => { if (s.selectedCaseId && s.selectedCaseId !== selectedId) setSelectedId(s.selectedCaseId) }, [s.selectedCaseId])
   useEffect(() => { if (selectedCase?.id) s.run('case-workspace', () => loadWorkspace(selectedCase)) }, [selectedCase?.id, selectedCase?.updated_at])
+  useEffect(() => { if (s.familyId && s.selectedPatientId) s.run('sync-cases', () => s.refreshCases(s.selectedPatientId)) }, [cases.length])
 
   function toggleSpec(id: string) {
     setForm(f => ({ ...f, speciality_ids: f.speciality_ids.includes(id) ? f.speciality_ids.filter(x => x !== id) : [...f.speciality_ids, id] }))
@@ -93,8 +95,9 @@ export function CasesModule() {
       {!s.familyId ? <section className={cardCls}><p className={mutedText}>Select a family (Dashboard) to manage cases.</p></section> : (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
           <section className={cardCls}>
-            <h2 className="text-xl font-semibold tracking-tight">Cases</h2>
-            <p className={`${mutedText} mt-1`}>Patient-scoped cases with status, dates, specialities, providers, and linked workspace context.</p>
+            <h2 className="text-xl font-semibold tracking-tight">2. Cases</h2>
+            <p className={`${mutedText} mt-1`}><strong>Flow:</strong> select a member → create/select a case → add encounters &amp; lab tests → upload documents for each encounter. Cases group related care for the selected member.</p>
+            {!s.selectedPatientId && <p className="mt-2 rounded-lg border border-primary/20 bg-primary/5 p-2 text-sm">Select a member in the top bar to create or view their cases.</p>}
             <div className="mt-4 grid grid-cols-1 gap-3">
               <Field label="Patient filter"><select className={inputCls} value={s.selectedPatientId} onChange={e => s.setSelectedPatientId(e.target.value)}><option value="">All accessible patients</option>{s.patients.map(p => <option key={p.id} value={p.id}>{p.preferred_name || p.legal_name}</option>)}</select></Field>
               <div className="grid grid-cols-2 gap-2">
@@ -129,9 +132,11 @@ export function CasesModule() {
                   </div>
                   <Field label="Initial provider (optional)"><select className={inputCls} value={form.provider_id} onChange={e => setForm(f => ({ ...f, provider_id: e.target.value }))}><option value="">None</option>{providers.map(p => <option key={p.id} value={p.id}>{p.name} ({p.provider_type})</option>)}</select></Field>
                   <button className={btnPrimary} onClick={() => s.run('create-case', async () => {
-                    await api.createCase(s.familyId, { patient_id: s.selectedPatientId, title: form.title, description: form.description || null, status: form.status, start_date: form.start_date || null, end_date: form.end_date || null, primary_diagnosis_text: form.primary_diagnosis_text || null, speciality_ids: form.speciality_ids, providers: form.provider_id ? [{ provider_id: form.provider_id, role: 'primary' }] : [] }, s.userId || undefined)
+                    const r = await api.createCase(s.familyId, { patient_id: s.selectedPatientId, title: form.title, description: form.description || null, status: form.status, start_date: form.start_date || null, end_date: form.end_date || null, primary_diagnosis_text: form.primary_diagnosis_text || null, speciality_ids: form.speciality_ids, providers: form.provider_id ? [{ provider_id: form.provider_id, role: 'primary' }] : [] }, s.userId || undefined)
                     setForm({ title: '', description: '', status: 'active', start_date: '', end_date: '', primary_diagnosis_text: '', speciality_ids: [], provider_id: '' })
-                    s.setNotice('Case created'); await loadCases()
+                    s.setNotice('Case created — next add encounters & lab tests')
+                    await loadCases(); await s.refreshCases(s.selectedPatientId)
+                    if (r?.data?.id) { setSelectedId(r.data.id); s.setSelectedCaseId(r.data.id) }
                   })}>Create case</button>
                 </>
               )}

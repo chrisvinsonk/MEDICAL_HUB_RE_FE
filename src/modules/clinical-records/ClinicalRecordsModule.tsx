@@ -39,6 +39,8 @@ export function ClinicalRecordsModule() {
   const [activeType, setActiveType] = useState<RecType>('diagnoses')
   const [form, setForm] = useState<any>({ ...emptyByType.diagnoses, case_id: '', encounter_id: '' })
   const [encForm, setEncForm] = useState({ encounter_type: 'consultation', status: 'planned', encounter_date: '', start_at: '', end_at: '', timezone: '', case_id: '', reason: '', notes: '' })
+  const [encFiles, setEncFiles] = useState<File[]>([])
+  const [encUploading, setEncUploading] = useState(false)
 
   const patientId = s.selectedPatientId
   const familyId = s.familyId
@@ -57,7 +59,8 @@ export function ClinicalRecordsModule() {
   useEffect(() => { s.run('m4-context', loadContext) }, [familyId, patientId])
   useEffect(() => { if (familyId && patientId) s.run('m4-records', async () => { const rec = await api.listClinicalRecords(familyId, activeType, patientId, {}, s.userId || undefined); setRecords(rec.data || []) }) }, [activeType])
 
-  useEffect(() => { setForm({ ...emptyByType[activeType], case_id: '', encounter_id: '' }) }, [activeType])
+  useEffect(() => { setForm({ ...emptyByType[activeType], case_id: s.selectedCaseId || '', encounter_id: '' }) }, [activeType, s.selectedCaseId])
+  useEffect(() => { setEncForm(f => ({ ...f, case_id: s.selectedCaseId || f.case_id || '' })) }, [s.selectedCaseId])
 
   const caseOptions = cases
   const encounterOptions = encounters
@@ -90,12 +93,46 @@ export function ClinicalRecordsModule() {
 
   async function createEncounter() {
     if (!familyId || !patientId) return
-    const body: any = { ...encForm, patient_id: patientId }
-    for (const k of Object.keys(body)) if (body[k] === '') body[k] = null
-    await api.createEncounter(familyId, body, s.userId || undefined)
-    s.setNotice('Encounter saved')
-    setEncForm({ encounter_type: 'consultation', status: 'planned', encounter_date: '', start_at: '', end_at: '', timezone: '', case_id: '', reason: '', notes: '' })
-    await loadContext()
+    setEncUploading(true)
+    try {
+      const body: any = { ...encForm, patient_id: patientId }
+      for (const k of Object.keys(body)) if (body[k] === '') body[k] = null
+      const res = await api.createEncounter(familyId, body, s.userId || undefined)
+      const encounterId = res?.data?.id
+      let uploaded = 0
+      let failed = 0
+      if (encounterId && encFiles.length) {
+        for (const file of encFiles) {
+          try {
+            const fd = new FormData()
+            fd.append('file', file)
+            fd.append('title', file.name)
+            fd.append('patient_id', patientId)
+            if (body.case_id) fd.append('case_id', body.case_id)
+            const docRes = await api.uploadDocument(familyId, fd, s.userId || undefined)
+            const docId = docRes?.data?.id
+            if (docId) {
+              await api.addDocumentLink(familyId, docId, { target_type: 'encounter', target_id: encounterId, link_role: 'encounter_document' }, s.userId || undefined)
+              if (body.case_id) {
+                try { await api.addDocumentLink(familyId, docId, { target_type: 'case', target_id: body.case_id, link_role: 'encounter_document' }, s.userId || undefined) } catch { /* optional */ }
+              }
+            }
+            uploaded++
+          } catch {
+            failed++
+          }
+        }
+      }
+      const parts = ['Encounter saved']
+      if (uploaded) parts.push(`${uploaded} document${uploaded > 1 ? 's' : ''} uploaded & linked`)
+      if (failed) parts.push(`${failed} document${failed > 1 ? 's' : ''} failed to upload`)
+      s.setNotice(parts.join(' · '))
+      setEncForm({ encounter_type: 'consultation', status: 'planned', encounter_date: '', start_at: '', end_at: '', timezone: '', case_id: s.selectedCaseId || '', reason: '', notes: '' })
+      setEncFiles([])
+      await loadContext()
+    } finally {
+      setEncUploading(false)
+    }
   }
 
   async function setVerification(type: RecType, id: string, verification_status: string) {
@@ -115,12 +152,16 @@ export function ClinicalRecordsModule() {
     <div className="space-y-6">
       <Banner error={s.error} notice={s.notice} />
       <section className={cardCls}>
-        <h2 className="text-xl font-semibold tracking-tight">Encounters (FHR-036/037)</h2>
-        <p className={`${mutedText} mt-1`}>Create and track encounters linked to patient/case/provider context. Use date-only when exact time/timezone is unknown.</p>
+        <h2 className="text-xl font-semibold tracking-tight">3. Encounters &amp; Lab Tests</h2>
+        <p className={`${mutedText} mt-1`}><strong>Flow:</strong> Member → Case → <strong>Encounters &amp; Lab Tests</strong>. Create an encounter and upload its documents in one step below. Use the Documents module for viewing or for loose documents not linked to a case/encounter.</p>
+        {s.selectedCase && <p className="mt-2 text-sm rounded-lg border border-primary/20 bg-primary/5 p-2">Working in case: <strong>{s.selectedCase.title}</strong> (new encounters and their documents will be linked to this case by default).</p>}
+        {!s.selectedCaseId && s.selectedPatientId && <p className="mt-2 text-sm rounded-lg border border-amber-200 bg-amber-50 p-2 text-amber-900">Tip: select a case in the top bar (or create one in Cases) so encounters and their documents stay organized by case.</p>}
+        <h3 className="mt-4 text-lg font-semibold">Create encounter (with documents)</h3>
+        <p className={`${mutedText} mt-1`}>One flow: fill encounter details and attach documents here. When you save, the encounter is created and selected documents are uploaded and linked to it automatically.</p>
         <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
           <Field label="Type"><select className={inputCls} value={encForm.encounter_type} onChange={e=>setEncForm(f=>({...f,encounter_type:e.target.value}))}><option>consultation</option><option>admission</option><option>investigation</option><option>procedure</option><option>emergency</option><option value="follow_up">follow_up</option><option>other</option></select></Field>
           <Field label="Status"><select className={inputCls} value={encForm.status} onChange={e=>setEncForm(f=>({...f,status:e.target.value}))}><option>planned</option><option>in_progress</option><option>completed</option><option>cancelled</option></select></Field>
-          <Field label="Case (optional)"><select className={inputCls} value={encForm.case_id} onChange={e=>setEncForm(f=>({...f,case_id:e.target.value}))}><option value="">None</option>{caseOptions.map(c=> <option key={c.id} value={c.id}>{c.title}</option>)}</select></Field>
+          <Field label="Case"><select className={inputCls} value={encForm.case_id} onChange={e=>setEncForm(f=>({...f,case_id:e.target.value}))}><option value="">None</option>{caseOptions.map(c=> <option key={c.id} value={c.id}>{c.title}</option>)}</select></Field>
           <Field label="Encounter date"><input type="date" className={inputCls} value={encForm.encounter_date} onChange={e=>setEncForm(f=>({...f,encounter_date:e.target.value}))} /></Field>
           <Field label="Start (timestamp, optional)"><input type="datetime-local" className={inputCls} value={encForm.start_at} onChange={e=>setEncForm(f=>({...f,start_at:e.target.value}))} /></Field>
           <Field label="Timezone (if timed)"><input className={inputCls} value={encForm.timezone} onChange={e=>setEncForm(f=>({...f,timezone:e.target.value}))} placeholder="e.g. Asia/Kolkata" /></Field>
@@ -128,15 +169,39 @@ export function ClinicalRecordsModule() {
             <Field label="Reason"><input className={inputCls} value={encForm.reason} onChange={e=>setEncForm(f=>({...f,reason:e.target.value}))} /></Field>
             <Field label="Notes"><input className={inputCls} value={encForm.notes} onChange={e=>setEncForm(f=>({...f,notes:e.target.value}))} /></Field>
           </div>
+          <div className="lg:col-span-3 rounded-xl border border-dashed border-border p-3">
+            <Field label="Documents for this encounter (optional)">
+              <input className={inputCls} type="file" multiple accept="application/pdf,image/jpeg,image/png" onChange={e => { const files = Array.from(e.target.files || []); if (files.length) setEncFiles(prev => [...prev, ...files]); e.currentTarget.value = '' }} />
+            </Field>
+            <p className={`${mutedText} mt-1`}>Upload prescriptions, lab reports, scans, etc. for this encounter now — they will be saved and linked to the encounter{encForm.case_id ? ' and case' : ''} in one step.</p>
+            {encFiles.length > 0 && (
+              <ul className="mt-2 space-y-1 text-sm">
+                {encFiles.map((f, i) => (
+                  <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-2 rounded-lg border border-border px-2 py-1.5">
+                    <span className="truncate">{f.name}</span>
+                    <button type="button" className={btnSecondary} onClick={() => setEncFiles(files => files.filter((_, idx) => idx !== i))}>Remove</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
-        <div className="mt-3"><button className={btnPrimary} onClick={() => s.run('create-enc', createEncounter)}>Add encounter</button></div>
+        <div className="mt-3 flex items-center gap-3">
+          <button className={btnPrimary} disabled={encUploading} onClick={() => s.run('create-enc', createEncounter)}>{encUploading ? 'Saving encounter & uploading documents…' : 'Save encounter (and upload documents)'}</button>
+          {encUploading && <span className={mutedText}>Creating encounter and linking {encFiles.length} document(s)…</span>}
+        </div>
         <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
           {encounters.map(e => (
             <div key={e.id} className="rounded-xl border border-border p-3 text-sm">
               <div className="flex items-center justify-between gap-2"><p className="font-medium capitalize">{String(e.encounter_type).replace('_',' ')}</p><span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{e.status}</span></div>
-              <p className={mutedText}>{e.encounter_date || (e.start_at ? new Date(e.start_at).toLocaleString() : '—')} {e.case_id ? '· linked to case' : ''}</p>
+              <p className={mutedText}>{e.encounter_date || (e.start_at ? new Date(e.start_at).toLocaleString() : '—')} {e.case_id ? '· linked to case' : '· no case linked'}</p>
               {e.reason && <p className="mt-1">{e.reason}</p>}
-              {e.status !== 'cancelled' && <button className={`${btnSecondary} mt-2`} onClick={() => s.run('cancel-enc', async () => { await api.cancelEncounter(familyId, e.id, s.userId || undefined); await loadContext() })}>Cancel</button>}
+              <p className="mt-1 font-mono text-[11px] text-muted-foreground">Encounter ID: {e.id}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button className={btnSecondary} onClick={() => { window.location.hash = 'documents' }}>View in Documents</button>
+                {e.status !== 'cancelled' && <button className={btnSecondary} onClick={() => s.run('cancel-enc', async () => { await api.cancelEncounter(familyId, e.id, s.userId || undefined); await loadContext() })}>Cancel</button>}
+              </div>
+              <p className={`${mutedText} mt-1`}>Documents for new encounters can be uploaded directly in the form above. Use Documents to view linked files or upload loose/unlinked documents.</p>
             </div>
           ))}
           {encounters.length === 0 && <p className={mutedText}>No encounters yet.</p>}
@@ -144,8 +209,9 @@ export function ClinicalRecordsModule() {
       </section>
 
       <section className={cardCls}>
-        <h2 className="text-xl font-semibold tracking-tight">Structured clinical records (FHR-038–043)</h2>
-        <p className={`${mutedText} mt-1`}>Enter structured records with provenance/source and verification status. Unverified records remain visibly distinguished; corrections preserve history.</p>
+        <h2 className="text-xl font-semibold tracking-tight">Lab tests &amp; structured clinical records</h2>
+        <p className={`${mutedText} mt-1`}>Add <strong>lab tests</strong> as Investigations and Observations/Results (with values, units, dates). You can also record diagnoses, medications, procedures, and immunisations. Link records to the encounter and case when applicable.</p>
+        <p className={`${mutedText} mt-1`}><strong>Tip:</strong> create an encounter with its documents above, then add lab test results (Observation/Investigation) here and link them to that encounter if needed.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {(Object.keys(TYPE_LABELS) as RecType[]).map(t => (
             <button key={t} className={t === activeType ? btnPrimary : btnSecondary} onClick={() => setActiveType(t)}>{TYPE_LABELS[t]}</button>

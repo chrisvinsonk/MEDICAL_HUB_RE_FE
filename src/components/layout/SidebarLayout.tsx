@@ -2,11 +2,11 @@ import React from 'react'
 import {
   Activity,
   BriefcaseMedical,
+  ChevronDown,
   Clock3,
   Database,
   FileStack,
   FileText,
-  HeartPulse,
   LayoutDashboard,
   Menu,
   PanelLeftClose,
@@ -15,34 +15,30 @@ import {
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ContextBar } from '@/components/layout/ContextBar'
+import { useAppState } from '@/modules/AppState'
 
 export type NavKey =
   | 'dashboard'
   | 'members'
-  | 'clinical'
   | 'cases'
   | 'records'
   | 'medschedules'
   | 'labtrends'
   | 'insurance'
-  | 'interoperability'
   | 'timeline'
   | 'documents'
   | 'masterdata'
 
 const navItems: Array<{ key: NavKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { key: 'members', label: 'Members', icon: Users },
-  { key: 'clinical', label: 'Access & Clinical', icon: HeartPulse },
-  { key: 'cases', label: 'Cases', icon: BriefcaseMedical },
-  { key: 'records', label: 'Clinical Records', icon: FileText },
+  { key: 'dashboard', label: 'Home', icon: LayoutDashboard },
+  { key: 'members', label: '1. Members', icon: Users },
+  { key: 'cases', label: '2. Cases', icon: BriefcaseMedical },
+  { key: 'records', label: '3. Encounters & Lab Tests', icon: FileText },
+  { key: 'documents', label: '4. Documents', icon: FileStack },
+  { key: 'timeline', label: 'Timeline', icon: Clock3 },
   { key: 'medschedules', label: 'Med Schedules', icon: Activity },
   { key: 'labtrends', label: 'Lab Trends', icon: Activity },
   { key: 'insurance', label: 'Insurance & Claims', icon: FileStack },
-  { key: 'interoperability', label: 'FHIR / Export', icon: FileText },
-  { key: 'timeline', label: 'Timeline', icon: Clock3 },
-  { key: 'documents', label: 'Documents', icon: FileStack },
   { key: 'masterdata', label: 'Master Data', icon: Database },
 ]
 
@@ -85,6 +81,48 @@ function NavButton({
         </span>
       )}
     </button>
+  )
+}
+
+function SidebarSelectors({ collapsed, mobile }: { collapsed: boolean; mobile: boolean }) {
+  const s = useAppState()
+  const show = mobile || !collapsed
+  if (!show) {
+    return (
+      <div className="flex justify-center border-b border-sidebar-border px-2 py-2" title={`${s.selectedFamily?.name || 'No family'} / ${s.selectedPatient ? (s.selectedPatient.preferred_name || s.selectedPatient.legal_name) : 'No member'}`}>
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sidebar-accent/60 text-[10px] font-semibold text-sidebar-foreground/80">FM</div>
+      </div>
+    )
+  }
+  const sel = 'h-9 w-full appearance-none rounded-lg border border-sidebar-border bg-sidebar-accent/40 pl-2.5 pr-7 text-xs text-sidebar-foreground outline-none focus:border-sidebar-ring focus:ring-1 focus:ring-sidebar-ring/40'
+  return (
+    <div className="space-y-2 border-b border-sidebar-border px-3 py-3">
+      <p className="px-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Context</p>
+      <div className="relative">
+        <label className="mb-1 block text-[11px] text-muted-foreground">Family</label>
+        <select className={sel} value={s.familyId} onChange={e => { s.setFamilyId(e.target.value); s.setSelectedPatientId(''); s.setSelectedCaseId('') }}>
+          <option value="">Select family</option>
+          {s.families.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2 top-[1.55rem] h-3.5 w-3.5 text-muted-foreground" />
+      </div>
+      <div className="relative">
+        <label className="mb-1 block text-[11px] text-muted-foreground">Member</label>
+        <select className={sel} value={s.selectedPatientId} onChange={e => { s.setSelectedPatientId(e.target.value); s.setSelectedCaseId('') }} disabled={!s.familyId}>
+          <option value="">{s.familyId ? 'Select member' : 'Select family first'}</option>
+          {s.patients.map(p => <option key={p.id} value={p.id}>{p.preferred_name || p.legal_name}</option>)}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2 top-[1.55rem] h-3.5 w-3.5 text-muted-foreground" />
+      </div>
+      <div className="relative">
+        <label className="mb-1 block text-[11px] text-muted-foreground">Case</label>
+        <select className={sel} value={s.selectedCaseId} onChange={e => s.setSelectedCaseId(e.target.value)} disabled={!s.selectedPatientId}>
+          <option value="">{!s.selectedPatientId ? 'Select member first' : s.cases.length ? 'Select case' : 'No cases yet'}</option>
+          {s.cases.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-2 top-[1.55rem] h-3.5 w-3.5 text-muted-foreground" />
+      </div>
+    </div>
   )
 }
 
@@ -176,6 +214,8 @@ export function SidebarLayout({
         </div>
       )}
 
+      <SidebarSelectors collapsed={collapsed} mobile={mobile} />
+
       <nav className={cn('flex-1 space-y-1 overflow-y-auto py-3', collapsed && !mobile ? 'overflow-x-visible px-2' : 'px-3')}>
         {navItems.map((item) => (
           <NavButton
@@ -262,7 +302,6 @@ export function SidebarLayout({
         </header>
         <main className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
           <div className="space-y-6">
-            <ContextBar />
             {children}
           </div>
         </main>

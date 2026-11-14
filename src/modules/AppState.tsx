@@ -4,19 +4,21 @@ import { api } from '@/lib/api'
 export type Family = { id: string; name: string; status?: string; membership_role?: string }
 export type Membership = { id: string; user_id: string; role: string; status: string; email?: string; username?: string }
 export type Patient = { id: string; legal_name: string; preferred_name?: string; date_of_birth?: string; blood_group?: string; status: string; linked_user_id?: string }
-export type Grant = { id: string; user_id: string; access_level: string; can_edit_clinical: boolean; can_manage_access: boolean; revoked_at?: string; email?: string; username?: string }
+export type CaseItem = { id: string; title: string; status: string; patient_id?: string }
 
 type Ctx = {
   userId: string; setUserId: (v: string) => void
   familyId: string; setFamilyId: (v: string) => void
   families: Family[]; memberships: Membership[]; patients: Patient[]; selectedPatientId: string; setSelectedPatientId: (v: string) => void
-  grants: Grant[]; allergies: any[]; conditions: any[]
+  selectedCaseId: string; setSelectedCaseId: (v: string) => void
+  cases: CaseItem[]; selectedCase?: CaseItem
   loading: string; error: string; notice: string; setNotice: (v: string) => void
   selectedFamily?: Family; selectedPatient?: Patient; isAdmin: boolean
   run: (label: string, fn: () => Promise<void>) => Promise<void>
   refreshFamilies: () => Promise<void>
   refreshFamilyData: (fid?: string) => Promise<void>
   refreshPatientDetails: (pid?: string) => Promise<void>
+  refreshCases: (pid?: string) => Promise<void>
 }
 
 const AppStateContext = createContext<Ctx | null>(null)
@@ -28,15 +30,15 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [memberships, setMemberships] = useState<Membership[]>([])
   const [patients, setPatients] = useState<Patient[]>([])
   const [selectedPatientId, setSelectedPatientId] = useState('')
-  const [grants, setGrants] = useState<Grant[]>([])
-  const [allergies, setAllergies] = useState<any[]>([])
-  const [conditions, setConditions] = useState<any[]>([])
+  const [selectedCaseId, setSelectedCaseId] = useState('')
+  const [cases, setCases] = useState<CaseItem[]>([])
   const [loading, setLoading] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
   const selectedFamily = useMemo(() => families.find(f => f.id === familyId), [families, familyId])
   const selectedPatient = useMemo(() => patients.find(p => p.id === selectedPatientId), [patients, selectedPatientId])
+  const selectedCase = useMemo(() => cases.find(c => c.id === selectedCaseId), [cases, selectedCaseId])
   const isAdmin = !!selectedFamily?.membership_role && ['owner', 'admin'].includes(selectedFamily.membership_role)
 
   async function run(label: string, fn: () => Promise<void>) {
@@ -45,29 +47,34 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }
   async function refreshFamilies() { const res = await api.listFamilies(userId || undefined); setFamilies(res.data || []); if (!familyId && res.data?.[0]) setFamilyId(res.data[0].id) }
   async function refreshFamilyData(fid = familyId) {
-    if (!fid) { setMemberships([]); setPatients([]); return }
+    if (!fid) { setMemberships([]); setPatients([]); setCases([]); setSelectedCaseId(''); return }
     const [m, p] = await Promise.all([api.listMemberships(fid, userId || undefined), api.listPatients(fid, userId || undefined)])
     setMemberships(m.data || []); setPatients(p.data || [])
-    if (selectedPatientId && !(p.data || []).some((x: any) => x.id === selectedPatientId)) setSelectedPatientId('')
+    if (selectedPatientId && !(p.data || []).some((x: any) => x.id === selectedPatientId)) { setSelectedPatientId(''); setSelectedCaseId('') }
   }
   async function refreshPatientDetails(pid = selectedPatientId) {
-    if (!familyId || !pid) { setGrants([]); setAllergies([]); setConditions([]); return }
-    const [g, a, c] = await Promise.all([
-      api.listAccessGrants(familyId, pid, userId || undefined),
-      api.listAllergies(familyId, pid, userId || undefined),
-      api.listConditions(familyId, pid, userId || undefined),
-    ])
-    setGrants(g.data || []); setAllergies(a.data || []); setConditions(c.data || [])
+    if (!familyId || !pid) { setCases([]); setSelectedCaseId(''); return }
+    // no patient-level clinical background/access details maintained in-app
+  }
+  async function refreshCases(pid = selectedPatientId) {
+    if (!familyId || !pid) { setCases([]); setSelectedCaseId(''); return }
+    try {
+      const res = await api.listCases(familyId, { patient_id: pid }, userId || undefined)
+      const list = (res.data || []) as CaseItem[]
+      setCases(list)
+      if (selectedCaseId && !list.some(c => c.id === selectedCaseId)) setSelectedCaseId('')
+    } catch { setCases([]) }
   }
 
   useEffect(() => { run('families', refreshFamilies) }, [])
   useEffect(() => { if (familyId) run('family', () => refreshFamilyData(familyId)) }, [familyId, userId])
-  useEffect(() => { if (selectedPatientId) run('details', () => refreshPatientDetails(selectedPatientId)) }, [selectedPatientId])
+  useEffect(() => { if (selectedPatientId) { run('details', () => refreshPatientDetails(selectedPatientId)); run('cases', () => refreshCases(selectedPatientId)) } else { setCases([]); setSelectedCaseId('') } }, [selectedPatientId, familyId])
 
   const value: Ctx = {
     userId, setUserId, familyId, setFamilyId, families, memberships, patients, selectedPatientId, setSelectedPatientId,
-    grants, allergies, conditions, loading, error, notice, setNotice, selectedFamily, selectedPatient, isAdmin,
-    run, refreshFamilies, refreshFamilyData, refreshPatientDetails,
+    selectedCaseId, setSelectedCaseId, cases, selectedCase,
+    loading, error, notice, setNotice, selectedFamily, selectedPatient, isAdmin,
+    run, refreshFamilies, refreshFamilyData, refreshPatientDetails, refreshCases,
   }
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>
 }
