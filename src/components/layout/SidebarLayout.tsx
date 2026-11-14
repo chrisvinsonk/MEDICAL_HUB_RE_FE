@@ -23,7 +23,6 @@ export type NavKey =
   | 'clinical'
   | 'cases'
   | 'records'
-  | 'appointments'
   | 'medschedules'
   | 'labtrends'
   | 'insurance'
@@ -38,7 +37,6 @@ const navItems: Array<{ key: NavKey; label: string; icon: React.ComponentType<{ 
   { key: 'clinical', label: 'Access & Clinical', icon: HeartPulse },
   { key: 'cases', label: 'Cases', icon: BriefcaseMedical },
   { key: 'records', label: 'Clinical Records', icon: FileText },
-  { key: 'appointments', label: 'Appointments', icon: Clock3 },
   { key: 'medschedules', label: 'Med Schedules', icon: Activity },
   { key: 'labtrends', label: 'Lab Trends', icon: Activity },
   { key: 'insurance', label: 'Insurance & Claims', icon: FileStack },

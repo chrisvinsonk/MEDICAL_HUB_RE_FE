@@ -7,7 +7,6 @@ import { ClinicalBackgroundModule } from '@/modules/clinical/ClinicalBackgroundM
 import { MasterDataModule } from '@/modules/master-data/MasterDataModule'
 import { CasesModule } from '@/modules/cases/CasesModule'
 import { ClinicalRecordsModule } from '@/modules/clinical-records/ClinicalRecordsModule'
-import { AppointmentsModule } from '@/modules/appointments/AppointmentsModule'
 import { MedicationSchedulesModule } from '@/modules/medication-schedules/MedicationSchedulesModule'
 import { LabTrendsModule } from '@/modules/lab-trends/LabTrendsModule'
 import { InsuranceModule } from '@/modules/insurance/InsuranceModule'
@@ -17,9 +16,9 @@ import { TimelineModule } from '@/modules/timeline/TimelineModule'
 
 function keyFromHash(): NavKey {
   const h = (window.location.hash || '#dashboard').replace('#', '')
-  const aliases: Record<string, NavKey> = { families: 'members', patients: 'members', taxonomy: 'masterdata' }
+  const aliases: Record<string, NavKey> = { families: 'members', patients: 'members', taxonomy: 'masterdata', appointments: 'dashboard' }
   const resolved = aliases[h] || h
-  const keys: NavKey[] = ['dashboard','members','clinical','cases','records','appointments','medschedules','labtrends','insurance','interoperability','timeline','documents','masterdata']
+  const keys: NavKey[] = ['dashboard','members','clinical','cases','records','medschedules','labtrends','insurance','interoperability','timeline','documents','masterdata']
   return (keys as string[]).includes(resolved) ? (resolved as NavKey) : 'dashboard'
 }
 
@@ -45,7 +44,6 @@ function AppShell() {
       {active === 'masterdata' && <MasterDataModule />}
       {active === 'cases' && <CasesModule />}
       {active === 'records' && <ClinicalRecordsModule />}
-      {active === 'appointments' && <AppointmentsModule />}
       {active === 'medschedules' && <MedicationSchedulesModule />}
       {active === 'labtrends' && <LabTrendsModule />}
       {active === 'insurance' && <InsuranceModule />}

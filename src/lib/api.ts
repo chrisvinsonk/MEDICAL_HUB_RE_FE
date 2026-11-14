@@ -136,15 +136,6 @@ export const api = {
     return request<{ data: any[]; meta?: any }>(`/v1/search?${qs.toString()}`, { familyId, userId });
   },
 
-  // M10 appointments
-  listAppointments: (familyId: string, patientId: string, caseId?: string, userId?: string) => {
-    const qs = new URLSearchParams({ familyId }); if (caseId) qs.set('case_id', caseId);
-    return request<{ data: any[] }>(`/v1/appointments/patient/${patientId}?${qs.toString()}`, { familyId, userId });
-  },
-  createAppointment: (familyId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/appointments`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
-  updateAppointment: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/appointments/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
-  cancelAppointment: (familyId: string, id: string, reason?: string, userId?: string) => request<{ data: any }>(`/v1/appointments/${id}/cancel`, { method: 'POST', body: JSON.stringify({ cancellation_reason: reason || null }), familyId, userId }),
-
   // M10 medication schedules/reminders/adherence
   listMedicationSchedules: (familyId: string, patientId: string, userId?: string) => request<{ data: any[] }>(`/v1/medication-schedules/patient/${patientId}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
   createMedicationSchedule: (familyId: string, body: any, userId?: string) => request<{ data: any; meta?: any }>(`/v1/medication-schedules`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
