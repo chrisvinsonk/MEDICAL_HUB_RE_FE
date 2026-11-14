@@ -8,13 +8,18 @@ import { ClinicalBackgroundModule } from '@/modules/clinical/ClinicalBackgroundM
 import { TaxonomyProvidersModule } from '@/modules/taxonomy/TaxonomyProvidersModule'
 import { CasesModule } from '@/modules/cases/CasesModule'
 import { ClinicalRecordsModule } from '@/modules/clinical-records/ClinicalRecordsModule'
+import { AppointmentsModule } from '@/modules/appointments/AppointmentsModule'
+import { MedicationSchedulesModule } from '@/modules/medication-schedules/MedicationSchedulesModule'
+import { LabTrendsModule } from '@/modules/lab-trends/LabTrendsModule'
+import { InsuranceModule } from '@/modules/insurance/InsuranceModule'
+import { InteroperabilityModule } from '@/modules/interoperability/InteroperabilityModule'
 import { DocumentsModule } from '@/modules/documents/DocumentsModule'
 import { TimelineModule } from '@/modules/timeline/TimelineModule'
 
 function keyFromHash(): NavKey {
   const h = (window.location.hash || '#dashboard').replace('#', '')
-  if (h === 'families' || h === 'patients' || h === 'clinical' || h === 'taxonomy' || h === 'cases' || h === 'records' || h === 'documents' || h === 'timeline' || h === 'dashboard') return h
-  return 'dashboard'
+  const keys: NavKey[] = ['dashboard','families','patients','clinical','taxonomy','cases','records','appointments','medschedules','labtrends','insurance','interoperability','documents','timeline']
+  return (keys as string[]).includes(h) ? (h as NavKey) : 'dashboard'
 }
 
 function AppShell() {
@@ -40,6 +45,11 @@ function AppShell() {
       {active === 'taxonomy' && <TaxonomyProvidersModule />}
       {active === 'cases' && <CasesModule />}
       {active === 'records' && <ClinicalRecordsModule />}
+      {active === 'appointments' && <AppointmentsModule />}
+      {active === 'medschedules' && <MedicationSchedulesModule />}
+      {active === 'labtrends' && <LabTrendsModule />}
+      {active === 'insurance' && <InsuranceModule />}
+      {active === 'interoperability' && <InteroperabilityModule />}
       {active === 'timeline' && <TimelineModule />}
       {active === 'documents' && <DocumentsModule />}
     </SidebarLayout>

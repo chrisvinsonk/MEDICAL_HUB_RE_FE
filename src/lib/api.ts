@@ -135,4 +135,39 @@ export const api = {
     const qs = new URLSearchParams({ familyId, q, limit: String(limit) });
     return request<{ data: any[]; meta?: any }>(`/v1/search?${qs.toString()}`, { familyId, userId });
   },
+
+  // M10 appointments
+  listAppointments: (familyId: string, patientId: string, caseId?: string, userId?: string) => {
+    const qs = new URLSearchParams({ familyId }); if (caseId) qs.set('case_id', caseId);
+    return request<{ data: any[] }>(`/v1/appointments/patient/${patientId}?${qs.toString()}`, { familyId, userId });
+  },
+  createAppointment: (familyId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/appointments`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  updateAppointment: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/appointments/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  cancelAppointment: (familyId: string, id: string, reason?: string, userId?: string) => request<{ data: any }>(`/v1/appointments/${id}/cancel`, { method: 'POST', body: JSON.stringify({ cancellation_reason: reason || null }), familyId, userId }),
+
+  // M10 medication schedules/reminders/adherence
+  listMedicationSchedules: (familyId: string, patientId: string, userId?: string) => request<{ data: any[] }>(`/v1/medication-schedules/patient/${patientId}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
+  createMedicationSchedule: (familyId: string, body: any, userId?: string) => request<{ data: any; meta?: any }>(`/v1/medication-schedules`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  updateMedicationSchedule: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/medication-schedules/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  listMedicationAdherence: (familyId: string, scheduleId: string, userId?: string) => request<{ data: any[] }>(`/v1/medication-schedules/${scheduleId}/adherence?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
+  addMedicationAdherence: (familyId: string, scheduleId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/medication-schedules/${scheduleId}/adherence`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+
+  // M10 lab trends
+  getLabTrends: (familyId: string, patientId: string, userId?: string) => request<{ data: any[]; meta?: any }>(`/v1/lab-trends/patient/${patientId}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
+
+  // M10 insurance
+  listInsurancePolicies: (familyId: string, patientId: string, userId?: string) => request<{ data: any[]; meta?: any }>(`/v1/insurance/policies/patient/${patientId}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
+  createInsurancePolicy: (familyId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/insurance/policies`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  updateInsurancePolicy: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/insurance/policies/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  listInsuranceClaims: (familyId: string, patientId: string, caseId?: string, userId?: string) => {
+    const qs = new URLSearchParams({ familyId }); if (caseId) qs.set('case_id', caseId);
+    return request<{ data: any[]; meta?: any }>(`/v1/insurance/claims/patient/${patientId}?${qs.toString()}`, { familyId, userId });
+  },
+  createInsuranceClaim: (familyId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/insurance/claims`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  updateInsuranceClaim: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/insurance/claims/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  linkInsuranceClaimDocument: (familyId: string, claimId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/insurance/claims/${claimId}/documents`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+
+  // M10 FHIR evaluation/export
+  getFhirEvaluation: (familyId: string, userId?: string) => request<{ data: any }>(`/v1/fhir/evaluation?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
+  exportFhirPatient: (familyId: string, patientId: string, userId?: string) => request<{ bundle: any; meta: any }>(`/v1/fhir/export/patient/${patientId}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
 };

@@ -25,6 +25,11 @@ export type NavKey =
   | 'taxonomy'
   | 'cases'
   | 'records'
+  | 'appointments'
+  | 'medschedules'
+  | 'labtrends'
+  | 'insurance'
+  | 'interoperability'
   | 'documents'
   | 'timeline'
 
@@ -36,6 +41,11 @@ const navItems: Array<{ key: NavKey; label: string; icon: React.ComponentType<{ 
   { key: 'taxonomy', label: 'Taxonomy & Providers', icon: Tags },
   { key: 'cases', label: 'Cases', icon: BriefcaseMedical },
   { key: 'records', label: 'Clinical Records', icon: FileText },
+  { key: 'appointments', label: 'Appointments', icon: Clock3 },
+  { key: 'medschedules', label: 'Med Schedules', icon: Activity },
+  { key: 'labtrends', label: 'Lab Trends', icon: Activity },
+  { key: 'insurance', label: 'Insurance & Claims', icon: FileStack },
+  { key: 'interoperability', label: 'FHIR / Export', icon: FileText },
   { key: 'timeline', label: 'Timeline', icon: Clock3 },
   { key: 'documents', label: 'Documents', icon: FileStack },
 ]
@@ -190,13 +200,16 @@ export function SidebarLayout({
       <div className={cn('shrink-0 border-t border-sidebar-border p-3 text-xs text-muted-foreground', collapsed && !mobile && 'px-2 text-center')}>
         {!collapsed || mobile ? (
           <>
-            Backend: <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground/80">/v1</code>
-            <span className="mx-1">·</span>
-            Docs: <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground/80">/docs</code>
+            <div>
+              Backend: <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground/80">/v1</code>
+              <span className="mx-1">·</span>
+              Docs: <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground/80">/docs</code>
+            </div>
+            <div className="mt-2 text-[11px] leading-relaxed text-muted-foreground/90">Application by Kunnankada Tech Group</div>
           </>
         ) : (
-          <span title="Backend /v1 · Docs /docs" className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-muted/60 font-mono text-[10px] text-foreground/70">
-            <Activity className="h-4 w-4" />
+          <span title="Application by Kunnankada Tech Group" className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-muted/60 text-[10px] font-semibold text-foreground/70">
+            KT
           </span>
         )}
       </div>
@@ -257,6 +270,9 @@ export function SidebarLayout({
         <main className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
           <div className="space-y-6">{children}</div>
         </main>
+        <footer className="mx-auto w-full max-w-7xl px-4 pb-6 pt-2 text-center text-xs text-muted-foreground sm:px-6 lg:px-8">
+          Application by Kunnankada Tech Group
+        </footer>
       </div>
     </div>
   )
