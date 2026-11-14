@@ -123,4 +123,16 @@ export const api = {
   documentDownloadUrl: (familyId: string, id: string, versionId?: string) => {
     const qs = new URLSearchParams({ familyId }); if (versionId) qs.set('version_id', versionId); return `/v1/documents/${id}/download?${qs.toString()}`;
   },
+  // M6 timeline/search
+  getPatientTimeline: (familyId: string, patientId: string, params: { limit?: number; offset?: number; case_id?: string } = {}, userId?: string) => {
+    const qs = new URLSearchParams({ familyId });
+    if (params.limit) qs.set('limit', String(params.limit));
+    if (params.offset) qs.set('offset', String(params.offset));
+    if (params.case_id) qs.set('case_id', params.case_id);
+    return request<{ data: any[]; meta?: any }>(`/v1/patients/${patientId}/timeline?${qs.toString()}`, { familyId, userId });
+  },
+  search: (familyId: string, q: string, limit = 20, userId?: string) => {
+    const qs = new URLSearchParams({ familyId, q, limit: String(limit) });
+    return request<{ data: any[]; meta?: any }>(`/v1/search?${qs.toString()}`, { familyId, userId });
+  },
 };

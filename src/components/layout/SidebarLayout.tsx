@@ -2,7 +2,7 @@ import React from 'react'
 import { Menu, X } from 'lucide-react'
 import LineSidebar from './LineSidebar'
 
-export type NavKey = 'dashboard' | 'families' | 'patients' | 'clinical' | 'taxonomy' | 'cases' | 'records' | 'documents'
+export type NavKey = 'dashboard' | 'families' | 'patients' | 'clinical' | 'taxonomy' | 'cases' | 'records' | 'documents' | 'timeline'
 
 const navItems: Array<{ key: NavKey; label: string }> = [
   { key: 'dashboard', label: 'Dashboard' },
@@ -12,6 +12,7 @@ const navItems: Array<{ key: NavKey; label: string }> = [
   { key: 'taxonomy', label: 'Taxonomy & Providers' },
   { key: 'cases', label: 'Cases' },
   { key: 'records', label: 'Clinical Records' },
+  { key: 'timeline', label: 'Timeline' },
   { key: 'documents', label: 'Documents' },
 ]
 

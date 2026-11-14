@@ -9,10 +9,11 @@ import { TaxonomyProvidersModule } from '@/modules/taxonomy/TaxonomyProvidersMod
 import { CasesModule } from '@/modules/cases/CasesModule'
 import { ClinicalRecordsModule } from '@/modules/clinical-records/ClinicalRecordsModule'
 import { DocumentsModule } from '@/modules/documents/DocumentsModule'
+import { TimelineModule } from '@/modules/timeline/TimelineModule'
 
 function keyFromHash(): NavKey {
   const h = (window.location.hash || '#dashboard').replace('#', '')
-  if (h === 'families' || h === 'patients' || h === 'clinical' || h === 'taxonomy' || h === 'cases' || h === 'records' || h === 'documents' || h === 'dashboard') return h
+  if (h === 'families' || h === 'patients' || h === 'clinical' || h === 'taxonomy' || h === 'cases' || h === 'records' || h === 'documents' || h === 'timeline' || h === 'dashboard') return h
   return 'dashboard'
 }
 
@@ -39,6 +40,7 @@ function AppShell() {
       {active === 'taxonomy' && <TaxonomyProvidersModule />}
       {active === 'cases' && <CasesModule />}
       {active === 'records' && <ClinicalRecordsModule />}
+      {active === 'timeline' && <TimelineModule />}
       {active === 'documents' && <DocumentsModule />}
     </SidebarLayout>
   )
