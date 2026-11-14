@@ -9,15 +9,15 @@ export function PatientsModule() {
   return (
     <div className="space-y-6">
       <Banner error={s.error} notice={s.notice} />
-      <section className="rounded-2xl border border-medical-200 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div><h2 className="text-xl font-semibold text-medical-900">Patient profiles</h2><p className="text-sm text-medical-500">Create, select, and edit patient profiles. Visibility is API-scoped for authorized users.</p></div>
+          <div><h2 className="text-xl font-semibold text-foreground">Patient profiles</h2><p className="text-sm text-muted-foreground">Create, select, and edit patient profiles. Visibility is API-scoped for authorized users.</p></div>
           <Field label="Patient selector"><select className={`${inputCls} min-w-[240px]`} value={s.selectedPatientId} onChange={e => { s.setSelectedPatientId(e.target.value); const p = s.patients.find(x => x.id === e.target.value); if (p) setForm({ legal_name: p.legal_name || '', preferred_name: p.preferred_name || '', date_of_birth: (p.date_of_birth || '').slice(0,10), blood_group: p.blood_group || '', status: p.status || 'active', linked_user_id: p.linked_user_id || '' }) }}><option value="">Select patient</option>{s.patients.map(p => <option key={p.id} value={p.id}>{p.preferred_name || p.legal_name}</option>)}</select></Field>
         </div>
-        {!s.familyId ? <p className="mt-4 text-sm text-medical-500">Select a family from Dashboard first.</p> : (
+        {!s.familyId ? <p className="mt-4 text-sm text-muted-foreground">Select a family from Dashboard first.</p> : (
           <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="space-y-3 rounded-xl border border-medical-200 p-4">
-              <h3 className="font-medium text-medical-900">Add / edit profile</h3>
+            <div className="space-y-3 rounded-xl border border-border p-4">
+              <h3 className="font-medium text-foreground">Add / edit profile</h3>
               <Field label="Legal name"><input className={inputCls} value={form.legal_name} onChange={e => setForm(st => ({ ...st, legal_name: e.target.value }))} /></Field>
               <Field label="Preferred name"><input className={inputCls} value={form.preferred_name} onChange={e => setForm(st => ({ ...st, preferred_name: e.target.value }))} /></Field>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -34,10 +34,10 @@ export function PatientsModule() {
               </div>
             </div>
             <div className="space-y-3">
-              {s.patients.length === 0 ? <div className="rounded-xl border border-dashed border-medical-300 p-6 text-sm text-medical-500">No authorized/visible patients for this context.</div> : s.patients.map(p => (
-                <button key={p.id} onClick={() => { s.setSelectedPatientId(p.id); setForm({ legal_name: p.legal_name || '', preferred_name: p.preferred_name || '', date_of_birth: (p.date_of_birth || '').slice(0,10), blood_group: p.blood_group || '', status: p.status || 'active', linked_user_id: p.linked_user_id || '' }) }} className={`w-full rounded-xl border p-4 text-left transition ${s.selectedPatientId === p.id ? 'border-medical-600 bg-medical-50' : 'border-medical-200 bg-white hover:bg-medical-50'}`}>
-                  <div className="flex items-center justify-between gap-2"><p className="font-medium text-medical-900">{p.preferred_name || p.legal_name}</p><span className="rounded-full bg-medical-100 px-2 py-0.5 text-xs capitalize text-medical-700">{p.status}</span></div>
-                  <p className="mt-1 text-xs text-medical-500">ID: {p.id} {p.linked_user_id ? `· linked user: ${p.linked_user_id}` : ''}</p>
+              {s.patients.length === 0 ? <div className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">No authorized/visible patients for this context.</div> : s.patients.map(p => (
+                <button key={p.id} onClick={() => { s.setSelectedPatientId(p.id); setForm({ legal_name: p.legal_name || '', preferred_name: p.preferred_name || '', date_of_birth: (p.date_of_birth || '').slice(0,10), blood_group: p.blood_group || '', status: p.status || 'active', linked_user_id: p.linked_user_id || '' }) }} className={`w-full rounded-xl border p-4 text-left transition ${s.selectedPatientId === p.id ? 'border-border bg-muted/50' : 'border-border bg-card hover:bg-muted/50'}`}>
+                  <div className="flex items-center justify-between gap-2"><p className="font-medium text-foreground">{p.preferred_name || p.legal_name}</p><span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize text-foreground/80">{p.status}</span></div>
+                  <p className="mt-1 text-xs text-muted-foreground">ID: {p.id} {p.linked_user_id ? `· linked user: ${p.linked_user_id}` : ''}</p>
                 </button>
               ))}
             </div>

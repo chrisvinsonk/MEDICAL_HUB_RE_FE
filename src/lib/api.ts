@@ -32,4 +32,95 @@ export const api = {
   addAllergy: (familyId: string, patientId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/patients/${patientId}/allergies`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
   listConditions: (familyId: string, patientId: string, userId?: string) => request<{ data: any[] }>(`/v1/patients/${patientId}/conditions?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
   addCondition: (familyId: string, patientId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/patients/${patientId}/conditions`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+
+  // M3 taxonomy
+  listSpecialities: (params: { active?: string; q?: string } = {}, familyId?: string, userId?: string) => {
+    const qs = new URLSearchParams(); if (params.active) qs.set('active', params.active); if (params.q) qs.set('q', params.q);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return request<{ data: any[] }>(`/v1/taxonomy/specialities${suffix}`, { familyId, userId });
+  },
+  createSpeciality: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/specialities`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  updateSpeciality: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/specialities/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  deactivateSpeciality: (id: string, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/specialities/${id}/deactivate`, { method: 'POST', body: JSON.stringify({}), familyId, userId }),
+  listDocumentCategories: (familyId?: string, userId?: string) => request<{ data: any[] }>(`/v1/taxonomy/document-categories`, { familyId, userId }),
+  createDocumentCategory: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/document-categories`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  updateDocumentCategory: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/document-categories/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  listTags: (familyId?: string, userId?: string) => request<{ data: any[] }>(`/v1/taxonomy/tags`, { familyId, userId }),
+  createTag: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/tags`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  updateTag: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/tags/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+
+  // M3 providers
+  listProviders: (params: { q?: string; provider_type?: string; speciality_id?: string } = {}, familyId?: string, userId?: string) => {
+    const qs = new URLSearchParams(); if (params.q) qs.set('q', params.q); if (params.provider_type) qs.set('provider_type', params.provider_type); if (params.speciality_id) qs.set('speciality_id', params.speciality_id);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return request<{ data: any[] }>(`/v1/providers${suffix}`, { familyId, userId });
+  },
+  createProvider: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  updateProvider: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  listFacilities: (familyId?: string, userId?: string) => request<{ data: any[] }>(`/v1/providers/facilities`, { familyId, userId }),
+  createFacility: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers/facilities`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+
+  // M3 cases
+  listCases: (familyId: string, params: { patient_id?: string; status?: string; speciality_id?: string } = {}, userId?: string) => {
+    const qs = new URLSearchParams({ familyId }); if (params.patient_id) qs.set('patient_id', params.patient_id); if (params.status) qs.set('status', params.status); if (params.speciality_id) qs.set('speciality_id', params.speciality_id);
+    return request<{ data: any[] }>(`/v1/cases?${qs.toString()}`, { familyId, userId });
+  },
+  getCase: (familyId: string, id: string, userId?: string) => request<{ data: any }>(`/v1/cases/${id}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
+  createCase: (familyId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/cases`, { method: 'POST', body: JSON.stringify({ ...body, family_id: familyId }), familyId, userId }),
+  updateCase: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/cases/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  closeCase: (familyId: string, id: string, userId?: string) => request<{ data: any }>(`/v1/cases/${id}/close`, { method: 'POST', body: JSON.stringify({}), familyId, userId }),
+  reopenCase: (familyId: string, id: string, status: string = 'active', userId?: string) => request<{ data: any }>(`/v1/cases/${id}/reopen`, { method: 'POST', body: JSON.stringify({ status }), familyId, userId }),
+  linkCaseSpeciality: (familyId: string, caseId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/cases/${caseId}/specialities`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  unlinkCaseSpeciality: (familyId: string, caseId: string, specialityId: string, userId?: string) => request<{ data: any }>(`/v1/cases/${caseId}/specialities/${specialityId}?familyId=${encodeURIComponent(familyId)}`, { method: 'DELETE', familyId, userId }),
+  linkCaseProvider: (familyId: string, caseId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/cases/${caseId}/providers`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  unlinkCaseProvider: (familyId: string, caseId: string, linkId: string, userId?: string) => request<{ data: any }>(`/v1/cases/${caseId}/providers/${linkId}?familyId=${encodeURIComponent(familyId)}`, { method: 'DELETE', familyId, userId }),
+
+  // M4 encounters
+  listEncounters: (familyId: string, patientId: string, caseId?: string, userId?: string) => {
+    const qs = new URLSearchParams({ familyId }); if (caseId) qs.set('case_id', caseId);
+    return request<{ data: any[] }>(`/v1/encounters/patient/${patientId}?${qs.toString()}`, { familyId, userId });
+  },
+  getEncounter: (familyId: string, id: string, userId?: string) => request<{ data: any }>(`/v1/encounters/${id}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
+  createEncounter: (familyId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/encounters`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  updateEncounter: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/encounters/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  cancelEncounter: (familyId: string, id: string, userId?: string) => request<{ data: any }>(`/v1/encounters/${id}/cancel`, { method: 'POST', body: JSON.stringify({}), familyId, userId }),
+
+  // M4 clinical records
+  listClinicalRecords: (familyId: string, type: string, patientId: string, params: { case_id?: string; encounter_id?: string } = {}, userId?: string) => {
+    const qs = new URLSearchParams({ familyId }); if (params.case_id) qs.set('case_id', params.case_id); if (params.encounter_id) qs.set('encounter_id', params.encounter_id);
+    return request<{ data: any[] }>(`/v1/clinical-records/${type}/patient/${patientId}?${qs.toString()}`, { familyId, userId });
+  },
+  createClinicalRecord: (familyId: string, type: string, body: any, userId?: string) => request<{ data: any }>(`/v1/clinical-records/${type}`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  updateClinicalRecord: (familyId: string, type: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/clinical-records/${type}/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  verifyClinicalRecord: (familyId: string, type: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/clinical-records/${type}/${id}/verify`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  listClinicalHistory: (familyId: string, patientId: string, params: { resource_type?: string; resource_id?: string } = {}, userId?: string) => {
+    const qs = new URLSearchParams({ familyId }); if (params.resource_type) qs.set('resource_type', params.resource_type); if (params.resource_id) qs.set('resource_id', params.resource_id);
+    return request<{ data: any[] }>(`/v1/clinical-records/patient/${patientId}/history?${qs.toString()}`, { familyId, userId });
+  },
+
+  // M5 documents (document service)
+  listDocuments: (familyId: string, params: { patient_id?: string; unassigned?: boolean } = {}, userId?: string) => {
+    const qs = new URLSearchParams({ familyId }); if (params.patient_id) qs.set('patient_id', params.patient_id); if (params.unassigned) qs.set('unassigned', 'true');
+    return request<{ data: any[] }>(`/v1/documents?${qs.toString()}`, { familyId, userId });
+  },
+  getDocument: (familyId: string, id: string, userId?: string) => request<{ data: any }>(`/v1/documents/${id}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
+  updateDocument: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/documents/${id}?familyId=${encodeURIComponent(familyId)}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  uploadDocument: async (familyId: string, form: FormData, userId?: string) => {
+    const headers = new Headers(); if (familyId) headers.set('x-family-id', familyId); if (userId) headers.set('x-user-id', userId);
+    const res = await fetch(`/v1/documents/upload?familyId=${encodeURIComponent(familyId)}`, { method: 'POST', headers, body: form });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(json?.error?.message || `Upload failed (${res.status})`);
+    return json as { data: any; meta?: any };
+  },
+  addDocumentVersion: async (familyId: string, id: string, form: FormData, userId?: string) => {
+    const headers = new Headers(); if (familyId) headers.set('x-family-id', familyId); if (userId) headers.set('x-user-id', userId);
+    const res = await fetch(`/v1/documents/${id}/versions?familyId=${encodeURIComponent(familyId)}`, { method: 'POST', headers, body: form });
+    const json = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(json?.error?.message || `Version upload failed (${res.status})`);
+    return json as { data: any };
+  },
+  addDocumentLink: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/documents/${id}/links?familyId=${encodeURIComponent(familyId)}`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  documentDownloadUrl: (familyId: string, id: string, versionId?: string) => {
+    const qs = new URLSearchParams({ familyId }); if (versionId) qs.set('version_id', versionId); return `/v1/documents/${id}/download?${qs.toString()}`;
+  },
 };

@@ -78,9 +78,12 @@ export function useAppState() {
   return ctx
 }
 
-export const inputCls = 'w-full rounded-lg border border-medical-300 bg-white px-3 py-2 text-sm text-medical-900 outline-none focus:border-medical-info focus:ring-2 ring-medical-info'
-export const btn = 'inline-flex items-center justify-center rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50'
-export const btnPrimary = `${btn} bg-medical-800 text-white hover:bg-medical-700`
-export const btnSecondary = `${btn} border border-medical-300 text-medical-700 hover:bg-medical-50`
-export function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block text-sm"><span className="mb-1 block font-medium text-medical-700">{label}</span>{children}</label> }
-export function Banner({ error, notice }: { error?: string; notice?: string }) { if (!error && !notice) return null; return <div className={`rounded-lg px-4 py-3 text-sm ${error ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}`}>{error || notice}</div> }
+export const inputCls = 'h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs outline-none transition placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50'
+export const btn = 'inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50'
+export const btnPrimary = `${btn} bg-primary text-primary-foreground shadow-sm hover:opacity-90`
+export const btnSecondary = `${btn} border border-border bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground`
+export function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block space-y-1.5 text-sm"><span className="block font-medium text-foreground/90">{label}</span>{children}</label> }
+export function Banner({ error, notice }: { error?: string; notice?: string }) { if (!error && !notice) return null; return <div className={`rounded-xl border px-4 py-3 text-sm ${error ? 'border-destructive/20 bg-destructive/10 text-destructive' : 'border-primary/20 bg-primary/10 text-foreground'}`}>{error || notice}</div> }
+
+export const cardCls = 'rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6'
+export const mutedText = 'text-sm text-muted-foreground'

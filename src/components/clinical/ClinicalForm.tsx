@@ -41,50 +41,50 @@ export function ClinicalForm({ onSubmit }: { onSubmit: (data: PatientDraft) => v
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-medical-200 bg-white p-5 shadow-sm">
+    <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
       <div>
-        <label htmlFor="legalName" className="mb-1 block text-sm font-medium text-medical-700">Full legal name</label>
+        <label htmlFor="legalName" className="mb-1 block text-sm font-medium text-foreground/80">Full legal name</label>
         <input
           id="legalName"
           type="text"
           value={draft.legalName}
           onChange={(e) => update('legalName', e.target.value)}
           placeholder="Enter legal name"
-          className="w-full rounded-lg border border-medical-300 bg-white px-3 py-2 text-sm text-medical-900 outline-none ring-medical-info placeholder:text-medical-400 focus:border-medical-info focus:ring-2"
+          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none ring-ring/30 placeholder:text-medical-400 focus:border-ring focus:ring-2"
           required
         />
       </div>
 
       <div>
-        <label htmlFor="preferredName" className="mb-1 block text-sm font-medium text-medical-700">Preferred name</label>
+        <label htmlFor="preferredName" className="mb-1 block text-sm font-medium text-foreground/80">Preferred name</label>
         <input
           id="preferredName"
           type="text"
           value={draft.preferredName}
           onChange={(e) => update('preferredName', e.target.value)}
           placeholder="Optional"
-          className="w-full rounded-lg border border-medical-300 bg-white px-3 py-2 text-sm text-medical-900 outline-none ring-medical-info placeholder:text-medical-400 focus:border-medical-info focus:ring-2"
+          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none ring-ring/30 placeholder:text-medical-400 focus:border-ring focus:ring-2"
         />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="dateOfBirth" className="mb-1 block text-sm font-medium text-medical-700">Date of birth</label>
+          <label htmlFor="dateOfBirth" className="mb-1 block text-sm font-medium text-foreground/80">Date of birth</label>
           <input
             id="dateOfBirth"
             type="date"
             value={draft.dateOfBirth}
             onChange={(e) => update('dateOfBirth', e.target.value)}
-            className="w-full rounded-lg border border-medical-300 bg-white px-3 py-2 text-sm text-medical-900 outline-none ring-medical-info focus:border-medical-info focus:ring-2"
+            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none ring-ring/30 focus:border-ring focus:ring-2"
           />
         </div>
         <div>
-          <label htmlFor="bloodGroup" className="mb-1 block text-sm font-medium text-medical-700">Blood group</label>
+          <label htmlFor="bloodGroup" className="mb-1 block text-sm font-medium text-foreground/80">Blood group</label>
           <select
             id="bloodGroup"
             value={draft.bloodGroup}
             onChange={(e) => update('bloodGroup', e.target.value)}
-            className="w-full rounded-lg border border-medical-300 bg-white px-3 py-2 text-sm text-medical-900 outline-none ring-medical-info focus:border-medical-info focus:ring-2"
+            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none ring-ring/30 focus:border-ring focus:ring-2"
           >
             <option value="">Select blood group</option>
             <option value="A+">A+</option>
@@ -100,12 +100,12 @@ export function ClinicalForm({ onSubmit }: { onSubmit: (data: PatientDraft) => v
       </div>
 
       <div>
-        <label htmlFor="status" className="mb-1 block text-sm font-medium text-medical-700">Status</label>
+        <label htmlFor="status" className="mb-1 block text-sm font-medium text-foreground/80">Status</label>
         <select
           id="status"
           value={draft.status}
           onChange={(e) => update('status', e.target.value as PatientStatus)}
-          className="w-full rounded-lg border border-medical-300 bg-white px-3 py-2 text-sm text-medical-900 outline-none ring-medical-info focus:border-medical-info focus:ring-2"
+          className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground outline-none ring-ring/30 focus:border-ring focus:ring-2"
         >
           <option value="active">Active</option>
           <option value="monitoring">Monitoring</option>
@@ -120,13 +120,13 @@ export function ClinicalForm({ onSubmit }: { onSubmit: (data: PatientDraft) => v
         <button
           type="button"
           onClick={() => { setDraft(initialDraft); setError('') }}
-          className="inline-flex items-center justify-center rounded-lg border border-medical-300 px-4 py-2 text-sm font-medium text-medical-700 transition hover:bg-medical-50"
+          className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground/80 transition hover:bg-muted/50"
         >
           Clear
         </button>
         <button
           type="submit"
-          className="inline-flex items-center justify-center rounded-lg bg-medical-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-medical-700"
+          className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary"
         >
           Create patient
         </button>

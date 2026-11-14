@@ -5,10 +5,14 @@ import { DashboardModule } from '@/modules/dashboard/DashboardModule'
 import { FamiliesModule } from '@/modules/families/FamiliesModule'
 import { PatientsModule } from '@/modules/patients/PatientsModule'
 import { ClinicalBackgroundModule } from '@/modules/clinical/ClinicalBackgroundModule'
+import { TaxonomyProvidersModule } from '@/modules/taxonomy/TaxonomyProvidersModule'
+import { CasesModule } from '@/modules/cases/CasesModule'
+import { ClinicalRecordsModule } from '@/modules/clinical-records/ClinicalRecordsModule'
+import { DocumentsModule } from '@/modules/documents/DocumentsModule'
 
 function keyFromHash(): NavKey {
   const h = (window.location.hash || '#dashboard').replace('#', '')
-  if (h === 'families' || h === 'patients' || h === 'clinical' || h === 'dashboard') return h
+  if (h === 'families' || h === 'patients' || h === 'clinical' || h === 'taxonomy' || h === 'cases' || h === 'records' || h === 'documents' || h === 'dashboard') return h
   return 'dashboard'
 }
 
@@ -27,11 +31,15 @@ function AppShell() {
   }
 
   return (
-    <SidebarLayout active={active} onNavigate={navigate} subtitle="Sidebar-navigated modules for family, patient, and clinical workflows">
+    <SidebarLayout active={active} onNavigate={navigate} subtitle="Sidebar-navigated modules for family, patient, cases, records, and documents">
       {active === 'dashboard' && <DashboardModule />}
       {active === 'families' && <FamiliesModule />}
       {active === 'patients' && <PatientsModule />}
       {active === 'clinical' && <ClinicalBackgroundModule />}
+      {active === 'taxonomy' && <TaxonomyProvidersModule />}
+      {active === 'cases' && <CasesModule />}
+      {active === 'records' && <ClinicalRecordsModule />}
+      {active === 'documents' && <DocumentsModule />}
     </SidebarLayout>
   )
 }
