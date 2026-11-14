@@ -137,9 +137,6 @@ export const api = {
   listMedicationAdherence: (familyId: string, scheduleId: string, userId?: string) => request<{ data: any[] }>(`/v1/medication-schedules/${scheduleId}/adherence?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
   addMedicationAdherence: (familyId: string, scheduleId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/medication-schedules/${scheduleId}/adherence`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
 
-  // M10 lab trends
-  getLabTrends: (familyId: string, patientId: string, userId?: string) => request<{ data: any[]; meta?: any }>(`/v1/lab-trends/patient/${patientId}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
-
   // M10 insurance
   listInsurancePolicies: (familyId: string, patientId: string, userId?: string) => request<{ data: any[]; meta?: any }>(`/v1/insurance/policies/patient/${patientId}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
   createInsurancePolicy: (familyId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/insurance/policies`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),

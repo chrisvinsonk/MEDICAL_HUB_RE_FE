@@ -23,7 +23,6 @@ export type NavKey =
   | 'cases'
   | 'records'
   | 'medschedules'
-  | 'labtrends'
   | 'insurance'
   | 'timeline'
   | 'documents'
@@ -37,7 +36,6 @@ const navItems: Array<{ key: NavKey; label: string; icon: React.ComponentType<{ 
   { key: 'documents', label: '4. Documents', icon: FileStack },
   { key: 'timeline', label: 'Timeline', icon: Clock3 },
   { key: 'medschedules', label: 'Med Schedules', icon: Activity },
-  { key: 'labtrends', label: 'Lab Trends', icon: Activity },
   { key: 'insurance', label: 'Insurance & Claims', icon: FileStack },
   { key: 'masterdata', label: 'Master Data', icon: Database },
 ]
