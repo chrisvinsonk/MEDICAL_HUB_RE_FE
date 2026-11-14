@@ -205,10 +205,10 @@ export function SidebarLayout({
               <span className="mx-1">·</span>
               Docs: <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground/80">/docs</code>
             </div>
-            <div className="mt-2 text-[11px] leading-relaxed text-muted-foreground/90">Application by Kunnankada Tech Group</div>
+            <div className="mt-2 text-[11px] leading-relaxed text-muted-foreground/90">Kunnankada Tech Inc. 2026</div>
           </>
         ) : (
-          <span title="Application by Kunnankada Tech Group" className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-muted/60 text-[10px] font-semibold text-foreground/70">
+          <span title="Kunnankada Tech Inc. 2026" className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-muted/60 text-[10px] font-semibold text-foreground/70">
             KT
           </span>
         )}
@@ -271,7 +271,7 @@ export function SidebarLayout({
           <div className="space-y-6">{children}</div>
         </main>
         <footer className="mx-auto w-full max-w-7xl px-4 pb-6 pt-2 text-center text-xs text-muted-foreground sm:px-6 lg:px-8">
-          Application by Kunnankada Tech Group
+          Kunnankada Tech Inc. 2026
         </footer>
       </div>
     </div>
