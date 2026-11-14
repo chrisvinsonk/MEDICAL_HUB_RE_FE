@@ -13,4 +13,11 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  server: {
+    proxy: {
+      '/v1': 'http://localhost:3333',
+      '/health': 'http://localhost:3333',
+      '/openapi.json': 'http://localhost:3333',
+    },
+  },
 })
