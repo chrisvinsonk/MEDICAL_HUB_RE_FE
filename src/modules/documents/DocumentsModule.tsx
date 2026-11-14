@@ -124,7 +124,7 @@ export function DocumentsModule() {
     try {
       const bmp = await createImageBitmap(file)
       if (bmp.width < 600 || bmp.height < 600) warnings.push(`${file.name}: low resolution (${bmp.width}x${bmp.height})`)
-      // simple sharpness heuristic via downscaled variance
+      // simple sharpness/contrast/brightness heuristics via downscaled sample
       const w = 64, h = 64
       const c = document.createElement('canvas'); c.width = w; c.height = h
       const ctx = c.getContext('2d', { willReadFrequently: true })
@@ -135,6 +135,8 @@ export function DocumentsModule() {
         for (let i=0;i<d.length;i+=4){ const y = 0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]; sum+=y; sum2+=y*y }
         const mean = sum/n; const variance = (sum2/n) - mean*mean
         if (variance < 120) warnings.push(`${file.name}: may be blurry/low-contrast (check readability)`)
+        if (mean < 35) warnings.push(`${file.name}: image appears very dark`)
+        if (mean > 230) warnings.push(`${file.name}: image appears overexposed/washed out`)
       }
       bmp.close()
     } catch { warnings.push(`${file.name}: could not analyze image quality`) }
