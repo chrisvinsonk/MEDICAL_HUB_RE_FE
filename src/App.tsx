@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ChevronDown } from 'lucide-react'
 import { api } from '@/lib/api'
 import { SidebarLayout, type NavKey } from '@/components/layout/SidebarLayout'
-import { AppStateProvider, Banner, btnPrimary, cardCls, useAppState } from '@/modules/AppState'
+import { AppStateProvider, Banner, btnPrimary, btnSecondary, cardCls, useAppState } from '@/modules/AppState'
 import { DashboardModule } from '@/modules/dashboard/DashboardModule'
 
 import { MasterDataModule } from '@/modules/master-data/MasterDataModule'
@@ -23,6 +23,30 @@ function keyFromHash(): NavKey {
   const resolved = aliases[h] || h
   const keys: NavKey[] = ['dashboard', 'cases', 'records', 'medschedules', 'insurance', 'timeline', 'documents', 'masterdata']
   return (keys as string[]).includes(resolved) ? (resolved as NavKey) : 'dashboard'
+}
+
+const AUTH_KEY = 'mh-sim-auth'
+
+function LandingPage({ onLogin }: { onLogin: () => void }) {
+  return (
+    <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4 [padding-top:max(1rem,env(safe-area-inset-top))] [padding-bottom:max(1rem,env(safe-area-inset-bottom))]">
+      <div className="w-full max-w-md space-y-6">
+        <div className="text-center space-y-2">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-base font-semibold text-primary-foreground shadow-sm">MH</div>
+          <h1 className="text-3xl font-semibold tracking-tight">Medical Hub</h1>
+          <p className="text-sm text-muted-foreground">Sign in to continue</p>
+        </div>
+        <section className={cardCls}>
+          <div className="space-y-3">
+            <button className={`${btnPrimary} w-full`} onClick={onLogin}>Continue with Email</button>
+            <button className={`${btnSecondary} w-full`} onClick={onLogin}>Continue with Google</button>
+            <button className={`${btnSecondary} w-full`} onClick={onLogin}>Continue with Apple</button>
+          </div>
+          <p className="mt-4 text-center text-xs text-muted-foreground">Placeholder login options</p>
+        </section>
+      </div>
+    </div>
+  )
 }
 
 function SelectionGate() {
@@ -89,6 +113,9 @@ function SelectionGate() {
 function AppShell() {
   const s = useAppState()
   const [active, setActive] = useState<NavKey>(keyFromHash())
+  const [authed, setAuthed] = useState<boolean>(() => {
+    try { return window.localStorage.getItem(AUTH_KEY) === '1' } catch { return false }
+  })
   const gated = !s.familyId || !s.selectedPatientId
 
   useEffect(() => {
@@ -106,7 +133,7 @@ function AppShell() {
     if (active !== 'dashboard' && keyFromHash() === 'dashboard' && (!window.location.hash || window.location.hash === '#')) {
       window.location.hash = 'dashboard'
     }
-  }, [gated])
+  }, [gated, active])
 
   useEffect(() => {
     if (!gated && keyFromHash() !== 'dashboard' && (window.location.hash === '' || window.location.hash === '#')) {
@@ -115,6 +142,22 @@ function AppShell() {
     }
   }, [gated])
 
+  function login() {
+    try { window.localStorage.setItem(AUTH_KEY, '1') } catch {}
+    setAuthed(true)
+    window.location.hash = 'dashboard'
+  }
+  function logout() {
+    try { window.localStorage.removeItem(AUTH_KEY) } catch {}
+    s.setFamilyId('')
+    s.setSelectedPatientId('')
+    s.setSelectedCaseId('')
+    setAuthed(false)
+    window.location.hash = 'dashboard'
+    setActive('dashboard')
+  }
+
+  if (!authed) return <LandingPage onLogin={login} />
   if (gated) return <SelectionGate />
 
   const navigate = (key: NavKey) => {
@@ -147,7 +190,7 @@ function AppShell() {
   )
 
   return (
-    <SidebarLayout active={active} onNavigate={navigate}>
+    <SidebarLayout active={active} onNavigate={navigate} onLogout={logout}>
       {content}
     </SidebarLayout>
   )

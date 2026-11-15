@@ -7,6 +7,7 @@ import {
   FileStack,
   FileText,
   LayoutDashboard,
+  LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -179,11 +180,13 @@ export function SidebarLayout({
   active,
   onNavigate,
   title = 'MEDICAL HUB',
+  onLogout,
   children,
 }: {
   active: NavKey
   onNavigate: (key: NavKey) => void
   title?: string
+  onLogout?: () => void
   children: React.ReactNode
 }) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
@@ -285,7 +288,20 @@ export function SidebarLayout({
       <div className={cn('shrink-0 border-t border-sidebar-border p-3', collapsed && !mobile && 'px-2')}>
         <div className={cn('flex items-center', collapsed && !mobile ? 'justify-center' : 'justify-between gap-2')}>
           {(!collapsed || mobile) && <div className="text-[11px] leading-relaxed text-muted-foreground/90">Kunnankada Tech Inc. 2026</div>}
-          <ThemeToggleButton isDark={theme === 'dark'} onToggle={() => setTheme(t => toggleTheme(t))} className={cn('shrink-0', collapsed && !mobile ? 'size-8 p-1.5' : 'size-9 p-1.5')} />
+          <div className="flex items-center gap-1">
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Log out"
+                aria-label="Log out"
+                className={cn('inline-flex items-center justify-center rounded-lg text-muted-foreground transition hover:bg-sidebar-accent hover:text-sidebar-foreground', collapsed && !mobile ? 'size-8' : 'size-9')}
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            )}
+            <ThemeToggleButton isDark={theme === 'dark'} onToggle={() => setTheme(t => toggleTheme(t))} className={cn('shrink-0', collapsed && !mobile ? 'size-8 p-1.5' : 'size-9 p-1.5')} />
+          </div>
         </div>
       </div>
     </>
