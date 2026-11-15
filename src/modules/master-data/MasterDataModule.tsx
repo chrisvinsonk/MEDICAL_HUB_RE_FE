@@ -169,6 +169,12 @@ export function MasterDataModule() {
                 <p className={`${mutedText} text-xs`}>ID: {editFamily.id}</p>
                 <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:justify-end">
                   <button className={btnSecondary} onClick={() => { s.setFamilyId(editFamily.id); s.setSelectedPatientId(''); s.setSelectedCaseId(''); s.setNotice('Family selected') }}>Set as selected</button>
+                  <button className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20" onClick={() => s.run('delete-family', async () => {
+                    if (!window.confirm('Delete this family? This will remove it from the app.')) return
+                    await api.deleteFamily(editFamily.id, s.userId || undefined)
+                    if (s.familyId === editFamily.id) { s.setFamilyId(''); s.setSelectedPatientId(''); s.setSelectedCaseId('') }
+                    setEditFamily(null); s.setNotice('Family deleted'); await s.refreshFamilies(); await refreshAll()
+                  })}>Delete</button>
                   <button className={btnPrimary} onClick={() => s.run('update-family', async () => {
                     if (!familyForm.name.trim()) throw new Error('Family name is required')
                     await api.updateFamily(editFamily.id, { name: familyForm.name.trim() }, s.userId || undefined)
@@ -225,6 +231,12 @@ export function MasterDataModule() {
                 <p className={`${mutedText} text-xs`}>ID: {editMember.id}</p>
                 <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:justify-end">
                   <button className={btnSecondary} onClick={() => { s.setSelectedPatientId(editMember.id); s.setNotice('Member selected') }}>Set as selected</button>
+                  <button className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20" onClick={() => s.run('delete-member', async () => {
+                    if (!window.confirm('Delete this member?')) return
+                    await api.deletePatient(s.familyId, editMember.id, s.userId || undefined)
+                    if (s.selectedPatientId === editMember.id) { s.setSelectedPatientId(''); s.setSelectedCaseId('') }
+                    setEditMember(null); s.setNotice('Member deleted'); await s.refreshFamilyData(); await refreshAll()
+                  })}>Delete</button>
                   <button className={btnPrimary} onClick={() => s.run('update-member', async () => {
                     if (!memberForm.legal_name.trim()) throw new Error('Legal name is required')
                     await api.updatePatient(s.familyId, editMember.id, { ...memberForm, linked_user_id: memberForm.linked_user_id || null }, s.userId || undefined)
@@ -271,6 +283,11 @@ export function MasterDataModule() {
                   ) : (
                     <button className={btnSecondary} onClick={() => s.run('activate-spec', async () => { await api.updateSpeciality(editSpec.id, { is_active: true }, s.familyId || undefined, s.userId || undefined); s.setNotice('Speciality activated'); setEditSpec(null); await refreshAll() })}>Activate</button>
                   )}
+                  <button className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20" onClick={() => s.run('delete-spec', async () => {
+                    if (!window.confirm('Delete this speciality?')) return
+                    await api.deleteSpeciality(editSpec.id, s.familyId || undefined, s.userId || undefined)
+                    setEditSpec(null); s.setNotice('Speciality deleted'); await refreshAll()
+                  })}>Delete</button>
                   <button className={btnPrimary} onClick={() => s.run('update-spec', async () => {
                     if (!specForm.name.trim()) throw new Error('Name is required')
                     await api.updateSpeciality(editSpec.id, { name: specForm.name.trim(), description: specForm.description || null }, s.familyId || undefined, s.userId || undefined)
@@ -318,6 +335,11 @@ export function MasterDataModule() {
                   ) : (
                     <button className={btnSecondary} onClick={() => s.run('activate-cat', async () => { await api.updateDocumentCategory(editCat.id, { is_active: true }, s.familyId || undefined, s.userId || undefined); s.setNotice('Category activated'); setEditCat(null); await refreshAll() })}>Activate</button>
                   )}
+                  <button className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20" onClick={() => s.run('delete-cat', async () => {
+                    if (!window.confirm('Delete this document category?')) return
+                    await api.deleteDocumentCategory(editCat.id, s.familyId || undefined, s.userId || undefined)
+                    setEditCat(null); s.setNotice('Category deleted'); await refreshAll()
+                  })}>Delete</button>
                   <button className={btnPrimary} onClick={() => s.run('update-cat', async () => {
                     if (!catForm.name.trim()) throw new Error('Name is required')
                     await api.updateDocumentCategory(editCat.id, { name: catForm.name, code: catForm.code, description: catForm.description }, s.familyId || undefined, s.userId || undefined)
@@ -361,6 +383,11 @@ export function MasterDataModule() {
                 <Field label="Address"><input className={inputCls} value={facForm.address} onChange={e => setFacForm(v => ({ ...v, address: e.target.value }))} /></Field>
                 <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:justify-end">
                   <button className={btnSecondary} onClick={() => s.run('toggle-fac', async () => { await api.updateFacility(editFac.id, { is_active: !editFac.is_active }, s.familyId || undefined, s.userId || undefined); s.setNotice(editFac.is_active ? 'Facility deactivated' : 'Facility activated'); setEditFac(null); await refreshAll() })}>{editFac.is_active === false ? 'Activate' : 'Deactivate'}</button>
+                  <button className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20" onClick={() => s.run('delete-fac', async () => {
+                    if (!window.confirm('Delete this facility/hospital?')) return
+                    await api.deleteFacility(editFac.id, s.familyId || undefined, s.userId || undefined)
+                    setEditFac(null); s.setNotice('Facility deleted'); await refreshAll()
+                  })}>Delete</button>
                   <button className={btnPrimary} onClick={() => s.run('update-fac', async () => {
                     if (!facForm.name.trim()) throw new Error('Name is required')
                     await api.updateFacility(editFac.id, { name: facForm.name, facility_type: facForm.facility_type, address: facForm.address }, s.familyId || undefined, s.userId || undefined)
@@ -412,6 +439,11 @@ export function MasterDataModule() {
                 <div className="sm:col-span-2"><p className={mutedText}>Status: {editProv.is_active ? 'Active' : 'Inactive'}{editProv.possible_duplicate_count > 0 ? ` · Possible duplicates: ${editProv.possible_duplicate_count}` : ''}</p></div>
                 <div className="sm:col-span-2 flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:justify-end">
                   <button className={btnSecondary} onClick={() => s.run('toggle-prov', async () => { await api.updateProvider(editProv.id, { is_active: !editProv.is_active }, s.familyId || undefined, s.userId || undefined); s.setNotice(editProv.is_active ? 'Doctor deactivated' : 'Doctor activated'); setEditProv(null); await refreshAll() })}>{editProv.is_active ? 'Deactivate' : 'Activate'}</button>
+                  <button className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20" onClick={() => s.run('delete-prov', async () => {
+                    if (!window.confirm('Delete this doctor?')) return
+                    await api.deleteProvider(editProv.id, s.familyId || undefined, s.userId || undefined)
+                    setEditProv(null); s.setNotice('Doctor deleted'); await refreshAll()
+                  })}>Delete</button>
                   <button className={btnPrimary} onClick={() => s.run('update-prov', async () => {
                     if (!provForm.name.trim()) throw new Error('Name is required')
                     await api.updateProvider(editProv.id, { ...provForm, speciality_ids: provForm.primary_speciality_id ? [provForm.primary_speciality_id] : [] }, s.familyId || undefined, s.userId || undefined)

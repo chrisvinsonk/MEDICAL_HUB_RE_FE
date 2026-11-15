@@ -28,12 +28,14 @@ export const api = {
   listFamilies: (userId?: string) => request<{ data: any[] }>('/v1/families', { userId }),
   createFamily: (name: string, userId?: string) => request<{ data: any }>('/v1/families', { method: 'POST', body: JSON.stringify({ name }), userId }),
   updateFamily: (id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/families/${id}`, { method: 'PATCH', body: JSON.stringify(body), userId }),
+  deleteFamily: (id: string, userId?: string) => request<{ data: any }>(`/v1/families/${id}`, { method: 'DELETE', userId }),
   listMemberships: (familyId: string, userId?: string) => request<{ data: any[] }>(`/v1/families/${familyId}/memberships`, { userId, familyId }),
   addMembership: (familyId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/families/${familyId}/memberships`, { method: 'POST', body: JSON.stringify(body), userId, familyId }),
   updateMembership: (familyId: string, membershipId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/families/${familyId}/memberships/${membershipId}`, { method: 'PATCH', body: JSON.stringify(body), userId, familyId }),
   listPatients: (familyId: string, userId?: string) => request<{ data: any[] }>(`/v1/patients?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
   createPatient: (familyId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/patients`, { method: 'POST', body: JSON.stringify({ ...body, family_id: familyId }), familyId, userId }),
   updatePatient: (familyId: string, patientId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/patients/${patientId}`, { method: 'PUT', body: JSON.stringify(body), familyId, userId }),
+  deletePatient: (familyId: string, patientId: string, userId?: string) => request<{ data: any }>(`/v1/patients/${patientId}?familyId=${encodeURIComponent(familyId)}`, { method: 'DELETE', familyId, userId }),
 
 
   // M3 taxonomy
@@ -45,9 +47,11 @@ export const api = {
   createSpeciality: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/specialities`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
   updateSpeciality: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/specialities/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
   deactivateSpeciality: (id: string, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/specialities/${id}/deactivate`, { method: 'POST', body: JSON.stringify({}), familyId, userId }),
+  deleteSpeciality: (id: string, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/specialities/${id}`, { method: 'DELETE', familyId, userId }),
   listDocumentCategories: (familyId?: string, userId?: string) => request<{ data: any[] }>(`/v1/taxonomy/document-categories`, { familyId, userId }),
   createDocumentCategory: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/document-categories`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
   updateDocumentCategory: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/document-categories/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  deleteDocumentCategory: (id: string, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/document-categories/${id}`, { method: 'DELETE', familyId, userId }),
 
   // M3 providers
   listProviders: (params: { q?: string; provider_type?: string; speciality_id?: string } = {}, familyId?: string, userId?: string) => {
@@ -57,9 +61,11 @@ export const api = {
   },
   createProvider: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
   updateProvider: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  deleteProvider: (id: string, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers/${id}`, { method: 'DELETE', familyId, userId }),
   listFacilities: (familyId?: string, userId?: string) => request<{ data: any[] }>(`/v1/providers/facilities`, { familyId, userId }),
   createFacility: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers/facilities`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
   updateFacility: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers/facilities/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
+  deleteFacility: (id: string, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers/facilities/${id}`, { method: 'DELETE', familyId, userId }),
 
   // M3 cases
   listCases: (familyId: string, params: { patient_id?: string; status?: string; speciality_id?: string } = {}, userId?: string) => {
