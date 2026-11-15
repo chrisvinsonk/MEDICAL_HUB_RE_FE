@@ -90,7 +90,7 @@ export function MasterDataModule() {
     { key: 'specialities', label: 'Specialities' },
     { key: 'categories', label: 'Document Categories' },
     { key: 'facilities', label: 'Facilities / Hospitals' },
-    { key: 'providers', label: 'Providers' },
+    { key: 'providers', label: 'Doctors' },
   ]
 
   const q = (search[tab] || '').toLowerCase().trim()
@@ -374,21 +374,21 @@ export function MasterDataModule() {
 
         {tab === 'providers' && (
           <>
-            <TabHeader title="Providers" subtitle="" search={search.providers} onSearch={setTabSearch} onAdd={openAdd} />
+            <TabHeader title="Doctors" subtitle="" search={search.providers} onSearch={setTabSearch} onAdd={openAdd} />
             <ul className="mt-4 grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">{filteredProviders.map(p => (
               <Row key={p.id} onClick={() => { setProvForm({ name: p.name || '', provider_type: p.provider_type || 'doctor', primary_speciality_id: p.primary_speciality_id || '', facility_id: p.facility_id || '', registration_identifier: p.registration_identifier || '', phone: p.phone || '', email: p.email || '', is_active: p.is_active !== false }); setEditProv(p) }}>
                 <div className="flex items-center justify-between gap-2"><p className="font-medium">{p.name} {p.is_active === false && <span className="text-xs text-muted-foreground">(inactive)</span>}</p><span className={`text-xs rounded-full px-2 py-0.5 ${p.is_active ? 'bg-primary/10 text-foreground' : 'bg-muted text-muted-foreground'}`}>{p.is_active ? 'active' : 'inactive'}</span></div>
                 <p className={`${mutedText} mt-1`}>{p.provider_type} · {p.primary_speciality_name || 'No speciality'}{p.facility_name ? ` · ${p.facility_name}` : ''}</p>
                 {p.registration_identifier ? <p className={`${mutedText} mt-1`}>Reg: {p.registration_identifier}</p> : null}
               </Row>
-            ))}{filteredProviders.length === 0 && <li className={`${mutedText} py-2`}>No providers found.</li>}</ul>
+            ))}{filteredProviders.length === 0 && <li className={`${mutedText} py-2`}>No doctors found.</li>}</ul>
 
-            <Modal open={addProv} title="Add provider" onClose={() => setAddProv(false)} wide>
+            <Modal open={addProv} title="Add doctor" onClose={() => setAddProv(false)} wide>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Name"><input className={inputCls} value={provForm.name} onChange={e => setProvForm(v => ({ ...v, name: e.target.value }))} /></Field>
                 <Field label="Type"><select className={inputCls} value={provForm.provider_type} onChange={e => setProvForm(v => ({ ...v, provider_type: e.target.value }))}><option>doctor</option><option>nurse</option><option>laboratory</option><option>imaging_centre</option><option>hospital</option><option>clinic</option><option>pharmacy</option><option>other</option></select></Field>
                 <Field label="Primary speciality"><select className={inputCls} value={provForm.primary_speciality_id} onChange={e => setProvForm(v => ({ ...v, primary_speciality_id: e.target.value }))}><option value="">None</option>{specialities.filter(sp => sp.is_active !== false).map(sp => <option key={sp.id} value={sp.id}>{sp.name}</option>)}</select></Field>
-                <Field label="Facility"><select className={inputCls} value={provForm.facility_id} onChange={e => setProvForm(v => ({ ...v, facility_id: e.target.value }))}><option value="">None</option>{facilities.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></Field>
+                <Field label="Hospital / facility"><select className={inputCls} value={provForm.facility_id} onChange={e => setProvForm(v => ({ ...v, facility_id: e.target.value }))}><option value="">None</option>{facilities.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></Field>
                 <Field label="Registration ID"><input className={inputCls} value={provForm.registration_identifier} onChange={e => setProvForm(v => ({ ...v, registration_identifier: e.target.value }))} /></Field>
                 <Field label="Phone"><input className={inputCls} value={provForm.phone} onChange={e => setProvForm(v => ({ ...v, phone: e.target.value }))} /></Field>
                 <div className="sm:col-span-2 flex flex-col gap-2 pt-1 sm:flex-row sm:justify-end">
@@ -396,26 +396,26 @@ export function MasterDataModule() {
                   <button className={btnPrimary} onClick={() => s.run('create-prov', async () => {
                     if (!provForm.name.trim()) throw new Error('Name is required')
                     await api.createProvider({ ...provForm, speciality_ids: provForm.primary_speciality_id ? [provForm.primary_speciality_id] : [] }, s.familyId || undefined, s.userId || undefined)
-                    setAddProv(false); s.setNotice('Provider saved'); await refreshAll()
+                    setAddProv(false); s.setNotice('Doctor saved'); await refreshAll()
                   })}>Save</button>
                 </div>
               </div>
             </Modal>
-            <Modal open={!!editProv} title="Provider details" onClose={() => setEditProv(null)} wide>
+            <Modal open={!!editProv} title="Doctor details" onClose={() => setEditProv(null)} wide>
               {editProv && <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Name"><input className={inputCls} value={provForm.name} onChange={e => setProvForm(v => ({ ...v, name: e.target.value }))} /></Field>
                 <Field label="Type"><select className={inputCls} value={provForm.provider_type} onChange={e => setProvForm(v => ({ ...v, provider_type: e.target.value }))}><option>doctor</option><option>nurse</option><option>laboratory</option><option>imaging_centre</option><option>hospital</option><option>clinic</option><option>pharmacy</option><option>other</option></select></Field>
                 <Field label="Primary speciality"><select className={inputCls} value={provForm.primary_speciality_id} onChange={e => setProvForm(v => ({ ...v, primary_speciality_id: e.target.value }))}><option value="">None</option>{specialities.filter(sp => sp.is_active !== false).map(sp => <option key={sp.id} value={sp.id}>{sp.name}</option>)}</select></Field>
-                <Field label="Facility"><select className={inputCls} value={provForm.facility_id} onChange={e => setProvForm(v => ({ ...v, facility_id: e.target.value }))}><option value="">None</option>{facilities.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></Field>
+                <Field label="Hospital / facility"><select className={inputCls} value={provForm.facility_id} onChange={e => setProvForm(v => ({ ...v, facility_id: e.target.value }))}><option value="">None</option>{facilities.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></Field>
                 <Field label="Registration ID"><input className={inputCls} value={provForm.registration_identifier} onChange={e => setProvForm(v => ({ ...v, registration_identifier: e.target.value }))} /></Field>
                 <Field label="Phone"><input className={inputCls} value={provForm.phone} onChange={e => setProvForm(v => ({ ...v, phone: e.target.value }))} /></Field>
                 <div className="sm:col-span-2"><p className={mutedText}>Status: {editProv.is_active ? 'Active' : 'Inactive'}{editProv.possible_duplicate_count > 0 ? ` · Possible duplicates: ${editProv.possible_duplicate_count}` : ''}</p></div>
                 <div className="sm:col-span-2 flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:justify-end">
-                  <button className={btnSecondary} onClick={() => s.run('toggle-prov', async () => { await api.updateProvider(editProv.id, { is_active: !editProv.is_active }, s.familyId || undefined, s.userId || undefined); s.setNotice(editProv.is_active ? 'Provider deactivated' : 'Provider activated'); setEditProv(null); await refreshAll() })}>{editProv.is_active ? 'Deactivate' : 'Activate'}</button>
+                  <button className={btnSecondary} onClick={() => s.run('toggle-prov', async () => { await api.updateProvider(editProv.id, { is_active: !editProv.is_active }, s.familyId || undefined, s.userId || undefined); s.setNotice(editProv.is_active ? 'Doctor deactivated' : 'Doctor activated'); setEditProv(null); await refreshAll() })}>{editProv.is_active ? 'Deactivate' : 'Activate'}</button>
                   <button className={btnPrimary} onClick={() => s.run('update-prov', async () => {
                     if (!provForm.name.trim()) throw new Error('Name is required')
                     await api.updateProvider(editProv.id, { ...provForm, speciality_ids: provForm.primary_speciality_id ? [provForm.primary_speciality_id] : [] }, s.familyId || undefined, s.userId || undefined)
-                    s.setNotice('Provider updated'); setEditProv(null); await refreshAll()
+                    s.setNotice('Doctor updated'); setEditProv(null); await refreshAll()
                   })}>Save changes</button>
                 </div>
               </div>}

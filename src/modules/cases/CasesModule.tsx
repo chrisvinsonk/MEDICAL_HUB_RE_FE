@@ -98,8 +98,9 @@ export function CasesModule() {
 
                     {isOpen && (
                       <div className="border-t border-border p-4 sm:p-5 space-y-4">
-                        {(e?.reason || e?.notes) && (
+                        {(e?.facility_name || e?.provider_name || e?.reason || e?.notes) && (
                           <div className="text-sm space-y-1">
+                            {(e?.facility_name || e?.provider_name) && <p><span className={mutedText}>Hospital/Doctor: </span>{[e.facility_name, e.provider_name].filter(Boolean).join(' · ')}</p>}
                             {e?.reason && <p><span className={mutedText}>Reason: </span>{e.reason}</p>}
                             {e?.notes && <p><span className={mutedText}>Notes: </span>{e.notes}</p>}
                           </div>

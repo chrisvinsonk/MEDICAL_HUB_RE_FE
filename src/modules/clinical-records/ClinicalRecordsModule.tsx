@@ -8,12 +8,14 @@ type EncounterForm = {
   status: string
   encounter_date: string
   case_id: string
+  facility_id: string
+  provider_id: string
   reason: string
   notes: string
 }
 
 function emptyEnc(caseId = ''): EncounterForm {
-  return { encounter_type: 'consultation', status: 'planned', encounter_date: '', case_id: caseId, reason: '', notes: '' }
+  return { encounter_type: 'consultation', status: 'planned', encounter_date: '', case_id: caseId, facility_id: '', provider_id: '', reason: '', notes: '' }
 }
 
 function encounterLabel(e: any) {
@@ -26,6 +28,8 @@ export function ClinicalRecordsModule() {
   const s = useAppState()
   const [encounters, setEncounters] = useState<any[]>([])
   const [cases, setCases] = useState<any[]>([])
+  const [facilities, setFacilities] = useState<any[]>([])
+  const [doctors, setDoctors] = useState<any[]>([])
   const [encForm, setEncForm] = useState<EncounterForm>(emptyEnc())
   const [encFiles, setEncFiles] = useState<File[]>([])
   const [encUploading, setEncUploading] = useState(false)
@@ -40,11 +44,13 @@ export function ClinicalRecordsModule() {
   const familyId = s.familyId
 
   async function loadContext() {
-    if (!familyId || !patientId) { setEncounters([]); setCases([]); setEncDocs({}); return }
-    const [enc, cs, docsRes] = await Promise.all([
+    if (!familyId || !patientId) { setEncounters([]); setCases([]); setFacilities([]); setDoctors([]); setEncDocs({}); return }
+    const [enc, cs, docsRes, facRes, provRes] = await Promise.all([
       api.listEncounters(familyId, patientId, undefined, s.userId || undefined),
       api.listCases(familyId, { patient_id: patientId }, s.userId || undefined),
       api.listDocuments(familyId, { patient_id: patientId }, s.userId || undefined).catch(() => ({ data: [] })),
+      api.listFacilities(familyId, s.userId || undefined).catch(() => ({ data: [] })),
+      api.listProviders({}, familyId, s.userId || undefined).catch(() => ({ data: [] })),
     ])
     const docsList = docsRes.data || []
     const detailed = await Promise.all(docsList.slice(0, 80).map(async (d: any) => {
@@ -65,6 +71,9 @@ export function ClinicalRecordsModule() {
     setEncDocs(map)
     setEncounters(enc.data || [])
     setCases(cs.data || [])
+    setFacilities((facRes.data || []).filter((f: any) => f.is_active !== false))
+    const provs = (provRes.data || [])
+    setDoctors(provs.filter((d: any) => d.is_active !== false))
   }
 
   useEffect(() => { s.run('enc-context', loadContext) }, [familyId, patientId, s.userId])
@@ -97,6 +106,10 @@ export function ClinicalRecordsModule() {
 
   async function createEncounter() {
     if (!familyId || !patientId) return
+    if (!encForm.facility_id || !encForm.provider_id) {
+      s.setNotice('')
+      throw new Error('Hospital/facility and doctor are required for each encounter')
+    }
     setEncUploading(true)
     try {
       const body: any = { ...encForm, patient_id: patientId }
@@ -104,6 +117,8 @@ export function ClinicalRecordsModule() {
       if (!body.encounter_date) body.encounter_date = null
       if (!body.reason) body.reason = null
       if (!body.notes) body.notes = null
+      body.facility_id = encForm.facility_id
+      body.provider_id = encForm.provider_id
       // keep details as notes/remarks for diagnostic records (no subcategories)
       if (body.encounter_type === 'diagnostic' && body.notes && body.reason) {
         body.reason = body.reason
@@ -159,7 +174,7 @@ export function ClinicalRecordsModule() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h2 className="text-xl font-semibold tracking-tight">Encounters &amp; Records</h2>
-            <p className={`${mutedText} mt-1`}>Visits and diagnostic/clinical records are captured as encounters in the case timeline. Record details as notes/remarks.</p>
+            <p className={`${mutedText} mt-1`}>Each encounter is attributed to a hospital/facility and doctor. Visits and diagnostic/clinical records are captured as encounters in the case timeline; record details as notes/remarks.</p>
             {s.selectedCase && <p className="mt-2 text-sm"><span className={mutedText}>Case:</span> <strong>{s.selectedCase.title}</strong></p>}
           </div>
           <PlusButton label="Add encounter / record" onClick={() => { setEncForm(emptyEnc(s.selectedCaseId || '')); setEncFiles([]); setShowEncCreate(true) }} />
@@ -179,6 +194,7 @@ export function ClinicalRecordsModule() {
                   <span className="w-fit rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{String(e.status || '').replace('_', ' ')}</span>
                 </div>
                 <p className={mutedText}>{e.encounter_date || (e.start_at ? new Date(e.start_at).toLocaleString() : '—')} {e.case_id ? '· linked to case' : '· no case linked'}</p>
+                {(e.facility_name || e.provider_name) && <p className="mt-1"><span className={mutedText}>Hospital/Doctor: </span>{[e.facility_name, e.provider_name].filter(Boolean).join(' · ')}</p>}
                 {e.reason && <p className="mt-1"><span className={mutedText}>Title/Reason: </span>{e.reason}</p>}
                 {e.notes && <p className="mt-1 whitespace-pre-wrap"><span className={mutedText}>Notes/remarks: </span>{e.notes}</p>}
                 {docs.length > 0 && (
@@ -235,9 +251,23 @@ export function ClinicalRecordsModule() {
               </select>
             </Field>
             <Field label="Date"><DatePicker value={encForm.encounter_date} onChange={v=>setEncForm(f=>({...f,encounter_date:v}))} /></Field>
-            <div className="sm:col-span-2 lg:col-span-3">
-              <Field label="Case (link to timeline)"><select className={inputCls} value={encForm.case_id} onChange={e=>setEncForm(f=>({...f,case_id:e.target.value}))}><option value="">None</option>{cases.map(c=> <option key={c.id} value={c.id}>{c.title}</option>)}</select></Field>
-            </div>
+            <Field label="Hospital / facility (required)">
+              <select className={inputCls} value={encForm.facility_id} onChange={e=>setEncForm(f=>({...f,facility_id:e.target.value}))}>
+                <option value="">Select hospital / facility</option>
+                {facilities.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+              </select>
+            </Field>
+            <Field label="Doctor (required)">
+              <select className={inputCls} value={encForm.provider_id} onChange={e=>{
+                const pid = e.target.value
+                const doc = doctors.find(d => d.id === pid)
+                setEncForm(f=>({...f, provider_id: pid, facility_id: f.facility_id || (doc?.facility_id || '')}))
+              }}>
+                <option value="">Select doctor</option>
+                {doctors.map(d => <option key={d.id} value={d.id}>{d.name}{d.primary_speciality_name ? ` · ${d.primary_speciality_name}` : ''}</option>)}
+              </select>
+            </Field>
+            <Field label="Case (link to timeline)"><select className={inputCls} value={encForm.case_id} onChange={e=>setEncForm(f=>({...f,case_id:e.target.value}))}><option value="">None</option>{cases.map(c=> <option key={c.id} value={c.id}>{c.title}</option>)}</select></Field>
           </div>
 
           <Field label={isDiagnostic ? 'Title / summary' : 'Reason'}>
@@ -268,7 +298,7 @@ export function ClinicalRecordsModule() {
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           {encUploading && <span className={`${mutedText} sm:mr-auto`}>Saving and linking {encFiles.length} document(s)…</span>}
           <button className={btnSecondary} onClick={() => setShowEncCreate(false)} disabled={encUploading}>Cancel</button>
-          <button className={btnPrimary} disabled={encUploading} onClick={() => s.run('create-enc', createEncounter)}>{encUploading ? 'Saving…' : (isDiagnostic ? 'Save record' : 'Save encounter')}</button>
+          <button className={btnPrimary} disabled={encUploading || !encForm.facility_id || !encForm.provider_id} onClick={() => s.run('create-enc', createEncounter)}>{encUploading ? 'Saving…' : (isDiagnostic ? 'Save record' : 'Save encounter')}</button>
         </div>
       </Modal>
 
