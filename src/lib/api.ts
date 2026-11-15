@@ -1,11 +1,20 @@
 export type ApiError = { code?: string; message?: string };
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const DOCS_BASE = (import.meta.env.VITE_DOCUMENTS_BASE_URL || API_BASE || '').replace(/\/$/, '');
+
+function apiUrl(path: string) {
+  if (/^https?:\/\//i.test(path)) return path;
+  if (path.startsWith('/v1/documents')) return `${DOCS_BASE}${path}`;
+  return `${API_BASE}${path}`;
+}
+
 async function request<T>(path: string, opts: RequestInit & { familyId?: string; userId?: string } = {}): Promise<T> {
   const headers = new Headers(opts.headers || {});
   if (!headers.has('content-type') && opts.body) headers.set('content-type', 'application/json');
   if (opts.familyId) headers.set('x-family-id', opts.familyId);
   if (opts.userId) headers.set('x-user-id', opts.userId);
-  const res = await fetch(path, { cache: 'no-store', ...opts, headers });
+  const res = await fetch(apiUrl(path), { cache: 'no-store', ...opts, headers });
   const text = await res.text();
   const json = text ? JSON.parse(text) : null;
   if (!res.ok) {
@@ -100,14 +109,14 @@ export const api = {
   updateDocument: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/documents/${id}?familyId=${encodeURIComponent(familyId)}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
   uploadDocument: async (familyId: string, form: FormData, userId?: string) => {
     const headers = new Headers(); if (familyId) headers.set('x-family-id', familyId); if (userId) headers.set('x-user-id', userId);
-    const res = await fetch(`/v1/documents/upload?familyId=${encodeURIComponent(familyId)}`, { method: 'POST', headers, body: form, cache: 'no-store' });
+    const res = await fetch(apiUrl(`/v1/documents/upload?familyId=${encodeURIComponent(familyId)}`), { method: 'POST', headers, body: form, cache: 'no-store' });
     const json = await res.json().catch(() => null);
     if (!res.ok) throw new Error(json?.error?.message || `Upload failed (${res.status})`);
     return json as { data: any; meta?: any };
   },
   addDocumentVersion: async (familyId: string, id: string, form: FormData, userId?: string) => {
     const headers = new Headers(); if (familyId) headers.set('x-family-id', familyId); if (userId) headers.set('x-user-id', userId);
-    const res = await fetch(`/v1/documents/${id}/versions?familyId=${encodeURIComponent(familyId)}`, { method: 'POST', headers, body: form, cache: 'no-store' });
+    const res = await fetch(apiUrl(`/v1/documents/${id}/versions?familyId=${encodeURIComponent(familyId)}`), { method: 'POST', headers, body: form, cache: 'no-store' });
     const json = await res.json().catch(() => null);
     if (!res.ok) throw new Error(json?.error?.message || `Version upload failed (${res.status})`);
     return json as { data: any };
@@ -115,10 +124,10 @@ export const api = {
   addDocumentLink: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/documents/${id}/links?familyId=${encodeURIComponent(familyId)}`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
   deleteDocument: (familyId: string, id: string, userId?: string) => request<{ data: any }>(`/v1/documents/${id}?familyId=${encodeURIComponent(familyId)}`, { method: 'DELETE', familyId, userId }),
   documentDownloadUrl: (familyId: string, id: string, versionId?: string) => {
-    const qs = new URLSearchParams({ familyId }); if (versionId) qs.set('version_id', versionId); return `/v1/documents/${id}/download?${qs.toString()}`;
+    const qs = new URLSearchParams({ familyId }); if (versionId) qs.set('version_id', versionId); return apiUrl(`/v1/documents/${id}/download?${qs.toString()}`);
   },
   documentPreviewUrl: (familyId: string, id: string, versionId?: string) => {
-    const qs = new URLSearchParams({ familyId, inline: '1' }); if (versionId) qs.set('version_id', versionId); return `/v1/documents/${id}/download?${qs.toString()}`;
+    const qs = new URLSearchParams({ familyId, inline: '1' }); if (versionId) qs.set('version_id', versionId); return apiUrl(`/v1/documents/${id}/download?${qs.toString()}`);
   },
   // M6 timeline/search
   getPatientTimeline: (familyId: string, patientId: string, params: { limit?: number; offset?: number; case_id?: string } = {}, userId?: string) => {

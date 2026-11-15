@@ -294,19 +294,19 @@ export function SidebarLayout({
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border/80 bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
-        <div className="flex items-center gap-3">
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border/80 bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden [padding-top:max(0.75rem,env(safe-area-inset-top))]">
+        <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-sm transition hover:bg-accent"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-sm transition hover:bg-accent"
             aria-label="Open navigation"
           >
             <Menu className="h-4 w-4" />
           </button>
-          <div>
-            <p className="text-sm font-semibold tracking-tight">{title}</p>
-            {activeLabel && <p className="text-xs text-muted-foreground">{activeLabel}</p>}
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold tracking-tight">{title}</p>
+            {activeLabel && <p className="truncate text-xs text-muted-foreground">{activeLabel}</p>}
           </div>
         </div>
       </div>
@@ -353,12 +353,12 @@ export function SidebarLayout({
           collapsed ? 'lg:pl-[calc(4.75rem+2rem)]' : 'lg:pl-[calc(18rem+2rem)]'
         )}
       >
-        <main className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
-          <div className="space-y-6">
+        <main className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7 [padding-bottom:max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="space-y-6 min-w-0">
             {children}
           </div>
         </main>
-        <footer className="mx-auto w-full max-w-7xl px-4 pb-6 pt-2 text-center text-xs text-muted-foreground sm:px-6 lg:px-8">
+        <footer className="mx-auto w-full max-w-7xl px-4 pb-6 pt-2 text-center text-xs text-muted-foreground sm:px-6 lg:px-8 [padding-bottom:max(1.5rem,env(safe-area-inset-bottom))]">
           Kunnankada Tech Inc. 2026
         </footer>
       </div>

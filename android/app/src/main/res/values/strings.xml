@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Medical Hub</string>
+    <string name="title_activity_main">Medical Hub</string>
+    <string name="package_name">com.kunnankada.medicalhub</string>
+    <string name="custom_url_scheme">com.kunnankada.medicalhub</string>
+</resources>

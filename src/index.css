@@ -126,9 +126,22 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    min-height: 100dvh;
+    overflow-x: hidden;
   }
   html {
     @apply font-serif;
+  }
+  img, video, canvas, svg, iframe {
+    max-width: 100%;
+  }
+  input, select, textarea, button {
+    font-size: 16px;
+  }
+  @media (min-width: 640px) {
+    input, select, textarea, button {
+      font-size: inherit;
+    }
   }
 }
 
