@@ -52,7 +52,6 @@ export function MasterDataModule() {
   const [addFamily, setAddFamily] = useState(false)
   const [addMember, setAddMember] = useState(false)
   const [addSpec, setAddSpec] = useState(false)
-  const [addCat, setAddCat] = useState(false)
   const [addFac, setAddFac] = useState(false)
   const [addProv, setAddProv] = useState(false)
 
@@ -68,7 +67,6 @@ export function MasterDataModule() {
   const [familyForm, setFamilyForm] = useState({ name: '' })
   const [memberForm, setMemberForm] = useState({ legal_name: '', preferred_name: '', date_of_birth: '', blood_group: '', status: 'active', linked_user_id: '' })
   const [specForm, setSpecForm] = useState({ name: '', description: '', is_active: true })
-  const [catForm, setCatForm] = useState({ name: '', code: '', description: '', is_active: true })
   const [facForm, setFacForm] = useState({ name: '', facility_type: 'hospital', address: '', is_active: true })
   const [provForm, setProvForm] = useState({ name: '', provider_type: 'doctor', primary_speciality_id: '', facility_id: '', registration_identifier: '', phone: '', email: '', is_active: true })
 
@@ -107,7 +105,7 @@ export function MasterDataModule() {
     if (tab === 'families') { setFamilyForm({ name: '' }); setAddFamily(true) }
     if (tab === 'members') { setMemberForm({ legal_name: '', preferred_name: '', date_of_birth: '', blood_group: '', status: 'active', linked_user_id: '' }); setAddMember(true) }
     if (tab === 'specialities') { setSpecForm({ name: '', description: '', is_active: true }); setAddSpec(true) }
-    if (tab === 'categories') { setCatForm({ name: '', code: '', description: '', is_active: true }); setAddCat(true) }
+    if (tab === 'categories') return
     if (tab === 'facilities') { setFacForm({ name: '', facility_type: 'hospital', address: '', is_active: true }); setAddFac(true) }
     if (tab === 'providers') { setProvForm({ name: '', provider_type: 'doctor', primary_speciality_id: '', facility_id: '', registration_identifier: '', phone: '', email: '', is_active: true }); setAddProv(true) }
   }
@@ -301,51 +299,31 @@ export function MasterDataModule() {
 
         {tab === 'categories' && (
           <>
-            <TabHeader title="Document Categories" subtitle="" search={search.categories} onSearch={setTabSearch} onAdd={openAdd} />
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 flex flex-wrap items-center gap-2">
+                <h3 className="font-medium">Document Categories</h3>
+                <p className={mutedText}>Fixed system categories</p>
+              </div>
+              <div className="flex w-full items-center gap-2 sm:w-auto sm:min-w-[320px] sm:max-w-md">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input className={`${inputCls} h-10 pl-9`} value={search.categories} onChange={e => setTabSearch(e.target.value)} placeholder="Search" aria-label="Search Document Categories" />
+                </div>
+              </div>
+            </div>
             <ul className="mt-4 grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3">{filteredCategories.map(c => (
-              <Row key={c.id} onClick={() => { setCatForm({ name: c.name || '', code: c.code || '', description: c.description || '', is_active: c.is_active !== false }); setEditCat(c) }}>
-                <div className="flex items-center justify-between gap-2"><p className="font-medium">{c.name} {!c.is_active && <span className="text-xs text-muted-foreground">(inactive)</span>}</p><span className={mutedText}>{c.code || '—'}</span></div>
+              <Row key={c.id} onClick={() => setEditCat(c)}>
+                <div className="flex items-center justify-between gap-2"><p className="font-medium">{c.name}</p><span className={mutedText}>{c.code || '—'}</span></div>
                 {c.description && <p className={`${mutedText} mt-1`}>{c.description}</p>}
               </Row>
             ))}{filteredCategories.length === 0 && <li className={`${mutedText} py-2`}>No categories found.</li>}</ul>
 
-            <Modal open={addCat} title="Add document category" onClose={() => setAddCat(false)}>
-              <div className="space-y-3">
-                <Field label="Name"><input className={inputCls} value={catForm.name} onChange={e => setCatForm(v => ({ ...v, name: e.target.value }))} /></Field>
-                <Field label="Code"><input className={inputCls} value={catForm.code} onChange={e => setCatForm(v => ({ ...v, code: e.target.value }))} /></Field>
-                <Field label="Description"><input className={inputCls} value={catForm.description} onChange={e => setCatForm(v => ({ ...v, description: e.target.value }))} /></Field>
-                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:justify-end">
-                  <button className={btnSecondary} onClick={() => setAddCat(false)}>Cancel</button>
-                  <button className={btnPrimary} onClick={() => s.run('create-cat', async () => {
-                    if (!catForm.name.trim()) throw new Error('Name is required')
-                    await api.createDocumentCategory({ name: catForm.name, code: catForm.code, description: catForm.description }, s.familyId || undefined, s.userId || undefined)
-                    setAddCat(false); s.setNotice('Category saved'); await refreshAll()
-                  })}>Save</button>
-                </div>
-              </div>
-            </Modal>
             <Modal open={!!editCat} title="Document category details" onClose={() => setEditCat(null)}>
               {editCat && <div className="space-y-3">
-                <Field label="Name"><input className={inputCls} value={catForm.name} onChange={e => setCatForm(v => ({ ...v, name: e.target.value }))} /></Field>
-                <Field label="Code"><input className={inputCls} value={catForm.code} onChange={e => setCatForm(v => ({ ...v, code: e.target.value }))} /></Field>
-                <Field label="Description"><input className={inputCls} value={catForm.description} onChange={e => setCatForm(v => ({ ...v, description: e.target.value }))} /></Field>
-                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:flex-wrap sm:justify-end">
-                  {editCat.is_active ? (
-                    <button className={btnSecondary} onClick={() => s.run('deactivate-cat', async () => { await api.updateDocumentCategory(editCat.id, { is_active: false }, s.familyId || undefined, s.userId || undefined); s.setNotice('Category deactivated'); setEditCat(null); await refreshAll() })}>Deactivate</button>
-                  ) : (
-                    <button className={btnSecondary} onClick={() => s.run('activate-cat', async () => { await api.updateDocumentCategory(editCat.id, { is_active: true }, s.familyId || undefined, s.userId || undefined); s.setNotice('Category activated'); setEditCat(null); await refreshAll() })}>Activate</button>
-                  )}
-                  <button className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20" onClick={() => s.run('delete-cat', async () => {
-                    if (!window.confirm('Delete this document category?')) return
-                    await api.deleteDocumentCategory(editCat.id, s.familyId || undefined, s.userId || undefined)
-                    setEditCat(null); s.setNotice('Category deleted'); await refreshAll()
-                  })}>Delete</button>
-                  <button className={btnPrimary} onClick={() => s.run('update-cat', async () => {
-                    if (!catForm.name.trim()) throw new Error('Name is required')
-                    await api.updateDocumentCategory(editCat.id, { name: catForm.name, code: catForm.code, description: catForm.description }, s.familyId || undefined, s.userId || undefined)
-                    s.setNotice('Category updated'); setEditCat(null); await refreshAll()
-                  })}>Save changes</button>
-                </div>
+                <Field label="Name"><input className={inputCls} value={editCat.name || ''} disabled readOnly /></Field>
+                <Field label="System code"><input className={inputCls} value={editCat.code || ''} disabled readOnly /></Field>
+                {editCat.description ? <Field label="Description"><input className={inputCls} value={editCat.description || ''} disabled readOnly /></Field> : null}
+                <p className={mutedText}>This is a fixed system category and cannot be added, edited, or deleted.</p>
               </div>}
             </Modal>
           </>
