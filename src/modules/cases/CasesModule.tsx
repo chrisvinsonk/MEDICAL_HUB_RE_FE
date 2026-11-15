@@ -74,7 +74,7 @@ export function CasesModule() {
                 const key = `${item.kind}-${item.id}`
                 const isOpen = !!expanded[key]
                 const date = item.event_date || (e?.start_at ? String(e.start_at).slice(0, 10) : '—')
-                const label = e ? String(e.encounter_type || 'encounter').replace(/_/g, ' ') : 'Document'
+                const label = e ? (String(e.encounter_type) === 'diagnostic' ? 'Diagnostic / clinical record' : String(e.encounter_type || 'encounter').replace(/_/g, ' ')) : 'Document'
                 return (
                   <div key={key} className="rounded-2xl border border-border bg-card overflow-hidden">
                     <button
