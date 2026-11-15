@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Banner, Field, Modal, PlusButton, btnPrimary, btnSecondary, cardCls, inputCls, mutedText, useAppState } from '@/modules/AppState'
@@ -36,7 +36,6 @@ export function ClinicalRecordsModule() {
   const [encounters, setEncounters] = useState<any[]>([])
   const [cases, setCases] = useState<any[]>([])
   const [records, setRecords] = useState<any[]>([])
-  const [history, setHistory] = useState<any[]>([])
   const [activeType, setActiveType] = useState<RecType>('diagnoses')
   const [form, setForm] = useState<any>({ ...emptyByType.diagnoses, case_id: '', encounter_id: '' })
   const [encForm, setEncForm] = useState({ encounter_type: 'consultation', status: 'planned', encounter_date: '', start_at: '', end_at: '', timezone: '', case_id: '', reason: '', notes: '' })
@@ -54,12 +53,11 @@ export function ClinicalRecordsModule() {
   const familyId = s.familyId
 
   async function loadContext() {
-    if (!familyId || !patientId) { setEncounters([]); setCases([]); setRecords([]); setHistory([]); setEncDocs({}); return }
-    const [enc, cs, rec, hist, docsRes] = await Promise.all([
+    if (!familyId || !patientId) { setEncounters([]); setCases([]); setRecords([]); setEncDocs({}); return }
+    const [enc, cs, rec, docsRes] = await Promise.all([
       api.listEncounters(familyId, patientId, undefined, s.userId || undefined),
       api.listCases(familyId, { patient_id: patientId }, s.userId || undefined),
       api.listClinicalRecords(familyId, activeType, patientId, {}, s.userId || undefined),
-      api.listClinicalHistory(familyId, patientId, {}, s.userId || undefined).catch(() => ({ data: [] })),
       api.listDocuments(familyId, { patient_id: patientId }, s.userId || undefined).catch(() => ({ data: [] })),
     ])
     const docsList = docsRes.data || []
@@ -79,7 +77,7 @@ export function ClinicalRecordsModule() {
       }
     }
     setEncDocs(map)
-    setEncounters(enc.data || []); setCases(cs.data || []); setRecords(rec.data || []); setHistory(hist.data || [])
+    setEncounters(enc.data || []); setCases(cs.data || []); setRecords(rec.data || [])
   }
 
   useEffect(() => { s.run('m4-context', loadContext) }, [familyId, patientId])
@@ -195,8 +193,6 @@ export function ClinicalRecordsModule() {
     s.setNotice('Verification/provenance updated')
     await loadContext()
   }
-
-  const recentHistory = useMemo(() => history.slice(0, 12), [history])
 
   if (!familyId) return <section className={cardCls}><Banner error={s.error} notice={s.notice} /></section>
   if (!patientId) return <section className={cardCls}><Banner error={s.error} notice={s.notice} /></section>
@@ -356,55 +352,28 @@ export function ClinicalRecordsModule() {
           ))}
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-          <div className="space-y-4">
-            <div className="rounded-xl border border-border p-4">
-              <h3 className="font-medium">Records ({TYPE_LABELS[activeType]})</h3>
-              <div className="mt-3 space-y-2">
-                {records.length === 0 ? <p className={mutedText}>No records yet. Use + to add one.</p> : records.map(r => (
-                  <div key={r.id} className="rounded-lg border border-border p-3 text-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-medium">{r.display_text || r.medication_name || r.test_name || r.procedure_name || r.vaccine_name || r.id}</p>
-                      <div className="flex items-center gap-2"><StatusBadge status={r.verification_status} />{r.status && <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{r.status}</span>}</div>
-                    </div>
-                    <p className={mutedText}>
-                      {r.encounter_id ? 'linked encounter · ' : ''}{r.case_id ? 'linked case · ' : ''}
-                      source: {r.source_type || '—'} {r.observed_date ? `· observed ${r.observed_date}` : ''} {r.unit ? `· ${r.value_numeric ?? ''} ${r.unit}` : ''} {r.reference_range_text ? `(ref ${r.reference_range_text})` : ''}
-                    </p>
-                    {r.original_text_result && <p className="mt-1 text-xs text-muted-foreground">Original: {r.original_text_result}</p>}
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button className={btnSecondary} onClick={() => s.run('verify', () => setVerification(activeType, r.id, 'verified'))}>Verify</button>
-                      <button className={btnSecondary} onClick={() => s.run('correct', () => setVerification(activeType, r.id, 'corrected'))}>Correct</button>
-                      <button className={btnSecondary} onClick={() => s.run('eie', () => setVerification(activeType, r.id, 'entered_in_error'))}>Entered in error</button>
-                    </div>
+        <div className="mt-5">
+          <div className="rounded-xl border border-border p-4">
+            <h3 className="font-medium">Records ({TYPE_LABELS[activeType]})</h3>
+            <div className="mt-3 space-y-2">
+              {records.length === 0 ? <p className={mutedText}>No records yet. Use + to add one.</p> : records.map(r => (
+                <div key={r.id} className="rounded-lg border border-border p-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-medium">{r.display_text || r.medication_name || r.test_name || r.procedure_name || r.vaccine_name || r.id}</p>
+                    <div className="flex items-center gap-2"><StatusBadge status={r.verification_status} />{r.status && <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{r.status}</span>}</div>
                   </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div className="rounded-xl border border-border p-4">
-              <h3 className="font-medium">Provenance & correction history (FHR-044)</h3>
-              <p className={`${mutedText} mt-1`}>Corrections are recorded; original values preserved in history snapshots.</p>
-              <ul className="mt-3 space-y-2 text-sm max-h-[520px] overflow-auto pr-1">
-                {recentHistory.length === 0 ? <li className={mutedText}>No history yet.</li> : recentHistory.map((h: any) => (
-                  <li key={h.id} className="rounded-lg bg-muted/40 p-2">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><span className="font-medium">{h.resource_type} · {h.action}</span><span className={mutedText}>{new Date(h.created_at).toLocaleString()}</span></div>
-                    {(h.from_verification_status || h.to_verification_status) && <p className={mutedText}>verification: {h.from_verification_status || '—'} → {h.to_verification_status || '—'}</p>}
-                    {h.correction_reason && <p className="text-xs">Reason: {h.correction_reason}</p>}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="rounded-xl border border-border p-4">
-              <h3 className="font-medium">Entry guidance</h3>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-                <li>Use structured fields (units, dates, status, source, verification) where available.</li>
-                <li>Keep original textual results for investigations/observations when document-derived.</li>
-                <li>Do not treat unverified/suspected entries as confirmed diagnoses.</li>
-                <li>Medication orders and patient-reported medication statements are captured separately.</li>
-              </ul>
+                  <p className={mutedText}>
+                    {r.encounter_id ? 'linked encounter · ' : ''}{r.case_id ? 'linked case · ' : ''}
+                    source: {r.source_type || '—'} {r.observed_date ? `· observed ${r.observed_date}` : ''} {r.unit ? `· ${r.value_numeric ?? ''} ${r.unit}` : ''} {r.reference_range_text ? `(ref ${r.reference_range_text})` : ''}
+                  </p>
+                  {r.original_text_result && <p className="mt-1 text-xs text-muted-foreground">Original: {r.original_text_result}</p>}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button className={btnSecondary} onClick={() => s.run('verify', () => setVerification(activeType, r.id, 'verified'))}>Verify</button>
+                    <button className={btnSecondary} onClick={() => s.run('correct', () => setVerification(activeType, r.id, 'corrected'))}>Correct</button>
+                    <button className={btnSecondary} onClick={() => s.run('eie', () => setVerification(activeType, r.id, 'entered_in_error'))}>Entered in error</button>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         </div>
