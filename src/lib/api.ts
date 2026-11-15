@@ -5,7 +5,7 @@ async function request<T>(path: string, opts: RequestInit & { familyId?: string;
   if (!headers.has('content-type') && opts.body) headers.set('content-type', 'application/json');
   if (opts.familyId) headers.set('x-family-id', opts.familyId);
   if (opts.userId) headers.set('x-user-id', opts.userId);
-  const res = await fetch(path, { ...opts, headers });
+  const res = await fetch(path, { cache: 'no-store', ...opts, headers });
   const text = await res.text();
   const json = text ? JSON.parse(text) : null;
   if (!res.ok) {
@@ -39,9 +39,6 @@ export const api = {
   listDocumentCategories: (familyId?: string, userId?: string) => request<{ data: any[] }>(`/v1/taxonomy/document-categories`, { familyId, userId }),
   createDocumentCategory: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/document-categories`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
   updateDocumentCategory: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/document-categories/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
-  listTags: (familyId?: string, userId?: string) => request<{ data: any[] }>(`/v1/taxonomy/tags`, { familyId, userId }),
-  createTag: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/tags`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
-  updateTag: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/taxonomy/tags/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
 
   // M3 providers
   listProviders: (params: { q?: string; provider_type?: string; speciality_id?: string } = {}, familyId?: string, userId?: string) => {
@@ -53,6 +50,7 @@ export const api = {
   updateProvider: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
   listFacilities: (familyId?: string, userId?: string) => request<{ data: any[] }>(`/v1/providers/facilities`, { familyId, userId }),
   createFacility: (body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers/facilities`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  updateFacility: (id: string, body: any, familyId?: string, userId?: string) => request<{ data: any }>(`/v1/providers/facilities/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
 
   // M3 cases
   listCases: (familyId: string, params: { patient_id?: string; status?: string; speciality_id?: string } = {}, userId?: string) => {
@@ -101,21 +99,25 @@ export const api = {
   updateDocument: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/documents/${id}?familyId=${encodeURIComponent(familyId)}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
   uploadDocument: async (familyId: string, form: FormData, userId?: string) => {
     const headers = new Headers(); if (familyId) headers.set('x-family-id', familyId); if (userId) headers.set('x-user-id', userId);
-    const res = await fetch(`/v1/documents/upload?familyId=${encodeURIComponent(familyId)}`, { method: 'POST', headers, body: form });
+    const res = await fetch(`/v1/documents/upload?familyId=${encodeURIComponent(familyId)}`, { method: 'POST', headers, body: form, cache: 'no-store' });
     const json = await res.json().catch(() => null);
     if (!res.ok) throw new Error(json?.error?.message || `Upload failed (${res.status})`);
     return json as { data: any; meta?: any };
   },
   addDocumentVersion: async (familyId: string, id: string, form: FormData, userId?: string) => {
     const headers = new Headers(); if (familyId) headers.set('x-family-id', familyId); if (userId) headers.set('x-user-id', userId);
-    const res = await fetch(`/v1/documents/${id}/versions?familyId=${encodeURIComponent(familyId)}`, { method: 'POST', headers, body: form });
+    const res = await fetch(`/v1/documents/${id}/versions?familyId=${encodeURIComponent(familyId)}`, { method: 'POST', headers, body: form, cache: 'no-store' });
     const json = await res.json().catch(() => null);
     if (!res.ok) throw new Error(json?.error?.message || `Version upload failed (${res.status})`);
     return json as { data: any };
   },
   addDocumentLink: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/documents/${id}/links?familyId=${encodeURIComponent(familyId)}`, { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  deleteDocument: (familyId: string, id: string, userId?: string) => request<{ data: any }>(`/v1/documents/${id}?familyId=${encodeURIComponent(familyId)}`, { method: 'DELETE', familyId, userId }),
   documentDownloadUrl: (familyId: string, id: string, versionId?: string) => {
     const qs = new URLSearchParams({ familyId }); if (versionId) qs.set('version_id', versionId); return `/v1/documents/${id}/download?${qs.toString()}`;
+  },
+  documentPreviewUrl: (familyId: string, id: string, versionId?: string) => {
+    const qs = new URLSearchParams({ familyId, inline: '1' }); if (versionId) qs.set('version_id', versionId); return `/v1/documents/${id}/download?${qs.toString()}`;
   },
   // M6 timeline/search
   getPatientTimeline: (familyId: string, patientId: string, params: { limit?: number; offset?: number; case_id?: string } = {}, userId?: string) => {

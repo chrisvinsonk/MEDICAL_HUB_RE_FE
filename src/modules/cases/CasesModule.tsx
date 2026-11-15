@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '@/lib/api'
-import { Banner, Field, btnPrimary, btnSecondary, cardCls, inputCls, mutedText, useAppState } from '@/modules/AppState'
+import { DatePicker } from '@/components/ui/date-picker'
+import { Banner, Field, Modal, PlusButton, btnPrimary, btnSecondary, cardCls, inputCls, mutedText, useAppState } from '@/modules/AppState'
 
 const CLINICAL_TYPES = ['diagnoses','medication-orders','medication-statements','investigations','observations','procedures','immunisations'] as const
 
@@ -13,6 +14,7 @@ export function CasesModule() {
   const [selectedId, setSelectedId] = useState('')
   const [detail, setDetail] = useState<any | null>(null)
   const [form, setForm] = useState({ title: '', description: '', status: 'active', start_date: '', end_date: '', primary_diagnosis_text: '', speciality_ids: [] as string[], provider_id: '' })
+  const [showCreate, setShowCreate] = useState(false)
   const [encounters, setEncounters] = useState<any[]>([])
   const [clinical, setClinical] = useState<Record<string, any[]>>({})
   const [documents, setDocuments] = useState<any[]>([])
@@ -61,8 +63,8 @@ export function CasesModule() {
     setDocDetails(details)
   }
 
-  useEffect(() => { s.run('m3-cases-init', async () => { await Promise.all([loadRefs(), loadCases()]) }) }, [s.familyId, s.userId])
-  useEffect(() => { if (s.familyId) s.run('cases', loadCases) }, [s.selectedPatientId, filters.status, filters.speciality_id])
+  useEffect(() => { if (!s.familyId) { setCases([]); return } s.run('m3-cases-init', async () => { await Promise.all([loadRefs(), loadCases()]) }) }, [s.familyId, s.userId])
+  useEffect(() => { if (s.familyId) s.run('cases', loadCases) }, [s.familyId, s.selectedPatientId, filters.status, filters.speciality_id])
   useEffect(() => { if (selectedId) { s.setSelectedCaseId(selectedId); s.run('case-detail', () => loadDetail(selectedId)) } }, [selectedId])
   useEffect(() => { if (s.selectedCaseId && s.selectedCaseId !== selectedId) setSelectedId(s.selectedCaseId) }, [s.selectedCaseId])
   useEffect(() => { if (selectedCase?.id) s.run('case-workspace', () => loadWorkspace(selectedCase)) }, [selectedCase?.id, selectedCase?.updated_at])
@@ -92,59 +94,63 @@ export function CasesModule() {
   return (
     <div className="space-y-6">
       <Banner error={s.error} notice={s.notice} />
-      {!s.familyId ? <section className={cardCls}><p className={mutedText}>Select a family (Dashboard) to manage cases.</p></section> : (
+      {!s.familyId ? <section className={cardCls} /> : (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
           <section className={cardCls}>
-            <h2 className="text-xl font-semibold tracking-tight">2. Cases</h2>
-            <p className={`${mutedText} mt-1`}><strong>Flow:</strong> select a member → create/select a case → add encounters &amp; lab tests → upload documents for each encounter. Cases group related care for the selected member.</p>
-            {!s.selectedPatientId && <p className="mt-2 rounded-lg border border-primary/20 bg-primary/5 p-2 text-sm">Select a member in the top bar to create or view their cases.</p>}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <h2 className="text-xl font-semibold tracking-tight">Cases</h2>
+              </div>
+              <PlusButton label="Create case" onClick={() => { if (!s.selectedPatientId) { s.setNotice('Select a member first.'); return } setForm({ title: '', description: '', status: 'active', start_date: '', end_date: '', primary_diagnosis_text: '', speciality_ids: [], provider_id: '' }); setShowCreate(true) }} disabled={!s.selectedPatientId} />
+            </div>
             <div className="mt-4 grid grid-cols-1 gap-3">
               <Field label="Patient filter"><select className={inputCls} value={s.selectedPatientId} onChange={e => s.setSelectedPatientId(e.target.value)}><option value="">All accessible patients</option>{s.patients.map(p => <option key={p.id} value={p.id}>{p.preferred_name || p.legal_name}</option>)}</select></Field>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <Field label="Status"><select className={inputCls} value={filters.status} onChange={e => setFilters(f => ({ ...f, status: e.target.value }))}><option value="">All</option><option>active</option><option>monitoring</option><option>resolved</option><option>closed</option></select></Field>
                 <Field label="Speciality"><select className={inputCls} value={filters.speciality_id} onChange={e => setFilters(f => ({ ...f, speciality_id: e.target.value }))}><option value="">All</option>{specialities.map(sp => <option key={sp.id} value={sp.id}>{sp.name}</option>)}</select></Field>
               </div>
               <button className={btnSecondary} onClick={() => s.run('load-cases', loadCases)}>Apply filters</button>
             </div>
-            <div className="mt-4 space-y-2 max-h-[360px] overflow-auto pr-1">
-              {cases.length === 0 ? <p className={mutedText}>No cases found for current scope/filters.</p> : cases.map(c => (
-                <button key={c.id} onClick={() => setSelectedId(c.id)} className={`w-full rounded-xl border p-3 text-left transition ${selectedId === c.id ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-accent/40'}`}>
-                  <div className="flex items-center justify-between gap-2"><p className="font-medium">{c.title}</p><span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{c.status}</span></div>
+            <div className="mt-4 space-y-2 max-h-[520px] overflow-auto pr-1">
+              {cases.length === 0 ? <p className={mutedText}>No cases.</p> : cases.map(c => (
+                <button key={c.id} onClick={() => setSelectedId(c.id)} className={`w-full rounded-xl border p-3 text-left transition-all duration-200 ${selectedId === c.id ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-card hover:bg-accent/40'}`}>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="font-medium">{c.title}</p><span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{c.status}</span></div>
                   <p className={`${mutedText} mt-1`}>{(c.specialities || []).map((x: any) => x.name).join(', ') || 'No speciality'} · {(c.providers || []).length} provider(s)</p>
                 </button>
               ))}
             </div>
 
-            <div className="mt-6 border-t border-border pt-4 space-y-3">
-              <h3 className="font-medium">Create case</h3>
-              {!s.selectedPatientId ? <p className={mutedText}>Select a patient (filter above) to create a patient-scoped case.</p> : (
-                <>
-                  <Field label="Title"><input className={inputCls} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} /></Field>
-                  <Field label="Description"><input className={inputCls} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} /></Field>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Field label="Status"><select className={inputCls} value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))}><option>active</option><option>monitoring</option><option>resolved</option><option>closed</option></select></Field>
-                    <Field label="Start date"><input type="date" className={inputCls} value={form.start_date} onChange={e => setForm(f => ({ ...f, start_date: e.target.value }))} /></Field>
-                  </div>
-                  <Field label="Primary diagnosis (optional)"><input className={inputCls} value={form.primary_diagnosis_text} onChange={e => setForm(f => ({ ...f, primary_diagnosis_text: e.target.value }))} /></Field>
-                  <div>
-                    <p className="mb-1.5 text-sm font-medium text-foreground/90">Specialities</p>
-                    <div className="flex flex-wrap gap-2">{specialities.filter(sp => sp.is_active !== false).map(sp => <label key={sp.id} className="inline-flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-sm"><input type="checkbox" checked={form.speciality_ids.includes(sp.id)} onChange={() => toggleSpec(sp.id)} /> {sp.name}</label>)}</div>
-                  </div>
-                  <Field label="Initial provider (optional)"><select className={inputCls} value={form.provider_id} onChange={e => setForm(f => ({ ...f, provider_id: e.target.value }))}><option value="">None</option>{providers.map(p => <option key={p.id} value={p.id}>{p.name} ({p.provider_type})</option>)}</select></Field>
+            <Modal open={showCreate} title="Create case" onClose={() => setShowCreate(false)} wide>
+              <div className="space-y-3">
+                <Field label="Title"><input className={inputCls} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} /></Field>
+                <Field label="Description"><input className={inputCls} value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} /></Field>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <Field label="Status"><select className={inputCls} value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value }))}><option>active</option><option>monitoring</option><option>resolved</option><option>closed</option></select></Field>
+                  <Field label="Start date"><DatePicker value={form.start_date} onChange={v => setForm(f => ({ ...f, start_date: v }))} /></Field>
+                </div>
+                <Field label="Primary diagnosis (optional)"><input className={inputCls} value={form.primary_diagnosis_text} onChange={e => setForm(f => ({ ...f, primary_diagnosis_text: e.target.value }))} /></Field>
+                <div>
+                  <p className="mb-1.5 text-sm font-medium text-foreground/90">Specialities</p>
+                  <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">{specialities.filter(sp => sp.is_active !== false).map(sp => <label key={sp.id} className="inline-flex items-center gap-2 rounded-lg border border-border px-2.5 py-1.5 text-sm"><input type="checkbox" checked={form.speciality_ids.includes(sp.id)} onChange={() => toggleSpec(sp.id)} /> {sp.name}</label>)}</div>
+                </div>
+                <Field label="Initial provider (optional)"><select className={inputCls} value={form.provider_id} onChange={e => setForm(f => ({ ...f, provider_id: e.target.value }))}><option value="">None</option>{providers.map(p => <option key={p.id} value={p.id}>{p.name} ({p.provider_type})</option>)}</select></Field>
+                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:justify-end">
+                  <button className={btnSecondary} onClick={() => setShowCreate(false)}>Cancel</button>
                   <button className={btnPrimary} onClick={() => s.run('create-case', async () => {
                     const r = await api.createCase(s.familyId, { patient_id: s.selectedPatientId, title: form.title, description: form.description || null, status: form.status, start_date: form.start_date || null, end_date: form.end_date || null, primary_diagnosis_text: form.primary_diagnosis_text || null, speciality_ids: form.speciality_ids, providers: form.provider_id ? [{ provider_id: form.provider_id, role: 'primary' }] : [] }, s.userId || undefined)
                     setForm({ title: '', description: '', status: 'active', start_date: '', end_date: '', primary_diagnosis_text: '', speciality_ids: [], provider_id: '' })
+                    setShowCreate(false)
                     s.setNotice('Case created — next add encounters & lab tests')
                     await loadCases(); await s.refreshCases(s.selectedPatientId)
                     if (r?.data?.id) { setSelectedId(r.data.id); s.setSelectedCaseId(r.data.id) }
                   })}>Create case</button>
-                </>
-              )}
-            </div>
+                </div>
+              </div>
+            </Modal>
           </section>
 
           <section className={cardCls}>
-            {!selectedCase ? <p className={mutedText}>Select a case to open the case detail workspace (overview, specialities/providers, encounter timeline, linked documents, clinical records, and notes).</p> : (
+            {!selectedCase ? <p className={mutedText}>Select a case.</p> : (
               <div className="space-y-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
@@ -154,7 +160,7 @@ export function CasesModule() {
                     {selectedCase.description && <p className="mt-2 text-sm">{selectedCase.description}</p>}
                     {!selectedCase.description && <p className={`${mutedText} mt-2`}>No case notes/description recorded.</p>}
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
                     <button className={btnSecondary} onClick={() => s.run('close-case', async () => { await api.closeCase(s.familyId, selectedCase.id, s.userId || undefined); await loadCases(); await loadDetail(selectedCase.id) })}>Close</button>
                     <button className={btnPrimary} onClick={() => s.run('reopen-case', async () => { await api.reopenCase(s.familyId, selectedCase.id, 'active', s.userId || undefined); await loadCases(); await loadDetail(selectedCase.id) })}>Reopen</button>
                     <button className={btnSecondary} onClick={() => s.run('case-workspace', () => loadWorkspace(selectedCase))}>Refresh workspace</button>
@@ -200,7 +206,7 @@ export function CasesModule() {
                         </li>
                       ))}
                     </ul>
-                    {unlinkedPatientDocs.length > 0 && <div className="mt-3 border-t border-border pt-3"><p className="text-xs font-medium text-muted-foreground uppercase">Other patient documents (context)</p><ul className="mt-2 space-y-1 text-sm">{unlinkedPatientDocs.map(d => <li key={d.id} className="flex items-center justify-between gap-2"><span className="truncate">{d.title || d.id}</span><span className={mutedText}>{d.status}</span></li>)}</ul></div>}
+                    {unlinkedPatientDocs.length > 0 && <div className="mt-3 border-t border-border pt-3"><p className="text-xs font-medium text-muted-foreground uppercase">Other patient documents (context)</p><ul className="mt-2 space-y-1 text-sm">{unlinkedPatientDocs.map(d => <li key={d.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><span className="truncate">{d.title || d.id}</span><span className={mutedText}>{d.status}</span></li>)}</ul></div>}
                     <button className={`${btnSecondary} mt-3`} onClick={() => { window.location.hash = 'documents' }}>Open Documents module</button>
                   </div>
                 </div>

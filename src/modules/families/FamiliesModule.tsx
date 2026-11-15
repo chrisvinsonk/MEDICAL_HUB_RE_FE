@@ -11,10 +11,10 @@ export function FamiliesModule() {
       <Banner error={s.error} notice={s.notice} />
       <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div><h2 className="text-xl font-semibold text-foreground">Family memberships</h2><p className="text-sm text-muted-foreground">Invite/add members and manage roles/status. Admin-only updates enforced with acting user context.</p></div>
-          <div className="text-sm text-muted-foreground">Family: <span className="font-medium">{s.selectedFamily?.name || 'None selected'}</span></div>
+          <div><h2 className="text-xl font-semibold text-foreground">Family memberships</h2></div>
+          <div className="text-sm text-muted-foreground">{s.selectedFamily?.name || '—'}</div>
         </div>
-        {!s.familyId ? <p className="mt-4 text-sm text-muted-foreground">Select a family from Dashboard to manage memberships.</p> : (
+        {!s.familyId ? null : (
           <>
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="User ID"><input className={inputCls} value={membershipForm.user_id} onChange={e => setMembershipForm(st => ({ ...st, user_id: e.target.value }))} placeholder="User UUID" /></Field>

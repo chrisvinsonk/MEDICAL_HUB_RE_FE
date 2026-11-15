@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Download, RefreshCw, UserCog } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Banner, btnPrimary, btnSecondary, cardCls, mutedText, useAppState } from '@/modules/AppState'
 
@@ -85,8 +86,7 @@ export function DashboardModule() {
         <Banner error={s.error} notice={s.notice} />
         <section className={cardCls}>
           <h2 className="text-2xl font-semibold tracking-tight">Member dashboard</h2>
-          <p className={`${mutedText} mt-2`}>Select a <strong>family</strong> and <strong>member</strong> from the sidebar to view a complete summary — profile, cases, encounters, clinical records, and export options.</p>
-          <button className={`${btnPrimary} mt-4`} onClick={() => { window.location.hash = 'members' }}>Go to Members</button>
+          <button className={`${btnPrimary} mt-4`} onClick={() => { window.location.hash = 'masterdata' }}>Master Data</button>
         </section>
       </div>
     )
@@ -97,21 +97,16 @@ export function DashboardModule() {
       <div className="space-y-6">
         <Banner error={s.error} notice={s.notice} />
         <section className={cardCls}>
-          <h2 className="text-2xl font-semibold tracking-tight">Member dashboard</h2>
-          <p className={`${mutedText} mt-2`}>Family selected: <strong>{s.selectedFamily?.name || '—'}</strong>. Choose a member from the sidebar to see their full summary (cases, encounters, records, and export).</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button className={btnPrimary} onClick={() => { window.location.hash = 'members' }}>Add / select member</button>
-            <button className={btnSecondary} onClick={() => s.run('dash', loadAll)}>Refresh</button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-2xl font-semibold tracking-tight">{s.selectedFamily?.name || 'Family'}</h2>
+            <button className={`${btnSecondary} h-10 w-10 shrink-0 !px-0`} title="Refresh" aria-label="Refresh" onClick={() => s.run('dash', loadAll)}><RefreshCw className="h-4 w-4" /></button>
           </div>
-        </section>
-        <section className={cardCls}>
-          <h3 className="font-medium">Members in this family</h3>
-          {s.patients.length === 0 ? <p className={`${mutedText} mt-2`}>No members yet.</p> : (
-            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {s.patients.length === 0 ? <p className={`${mutedText} mt-3`}>No members.</p> : (
+            <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {s.patients.map(p => (
                 <li key={p.id}><button className="w-full rounded-xl border border-border p-3 text-left hover:bg-accent/40" onClick={() => s.setSelectedPatientId(p.id)}>
                   <p className="font-medium">{p.preferred_name || p.legal_name}</p>
-                  <p className={mutedText}>{p.date_of_birth ? `DOB: ${String(p.date_of_birth).slice(0,10)}` : 'DOB not recorded'} · {p.status || 'active'}</p>
+                  <p className={mutedText}>{[p.date_of_birth ? String(p.date_of_birth).slice(0,10) : null, p.status || 'active'].filter(Boolean).join(' · ')}</p>
                 </button></li>
               ))}
             </ul>
@@ -145,28 +140,21 @@ export function DashboardModule() {
               <p className={`${mutedText} mt-1`}>Family: {s.selectedFamily?.name || '—'}</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button className={btnSecondary} onClick={() => s.run('dash', loadAll)} disabled={!!loading}>{loading ? 'Refreshing…' : 'Refresh summary'}</button>
-            <button className={btnSecondary} onClick={() => { window.location.hash = 'members' }}>Edit member</button>
-            <button className={btnPrimary} onClick={() => s.run('export', doExport)} disabled={!s.selectedPatientId}>Export member data</button>
+          <div className="flex gap-2">
+            <button className={`${btnSecondary} h-10 w-10 !px-0`} title="Refresh" aria-label="Refresh" onClick={() => s.run('dash', loadAll)} disabled={!!loading}><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /></button>
+            <button className={`${btnSecondary} h-10 w-10 !px-0`} title="Manage member" aria-label="Manage member" onClick={() => { window.location.hash = 'masterdata' }}><UserCog className="h-4 w-4" /></button>
+            <button className={`${btnPrimary} h-10 w-10 !px-0`} title="Export" aria-label="Export" onClick={() => s.run('export', doExport)} disabled={!s.selectedPatientId}><Download className="h-4 w-4" /></button>
           </div>
         </div>
       </section>
 
-      {/* Patient tools (home screen dashboard) */}
       <section className={cardCls}>
-        <h3 className="text-lg font-semibold">Timeline &amp; medication schedules</h3>
-        <p className={`${mutedText} mt-1`}>Patient-specific tools for <strong>{memberName}</strong>.</p>
-        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <button onClick={() => { window.location.hash = 'timeline' }} className="group rounded-xl border border-border p-4 text-left transition hover:border-primary/40 hover:bg-accent/30">
             <p className="font-medium">Unified timeline</p>
-            <p className={`${mutedText} mt-1`}>Chronological encounters, clinical records, and documents for this member.</p>
-            <span className="mt-3 inline-flex text-sm font-medium text-primary">Open timeline →</span>
           </button>
           <button onClick={() => { window.location.hash = 'medschedules' }} className="group rounded-xl border border-border p-4 text-left transition hover:border-primary/40 hover:bg-accent/30">
             <p className="font-medium">Medication schedules &amp; reminders</p>
-            <p className={`${mutedText} mt-1`}>User-entered schedules, opt-in reminders, and adherence notes for this member.</p>
-            <span className="mt-3 inline-flex text-sm font-medium text-primary">Open schedules →</span>
           </button>
         </div>
       </section>
@@ -184,7 +172,7 @@ export function DashboardModule() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Cases */}
         <section className={cardCls}>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="text-lg font-semibold">Cases</h3>
             <button className={btnSecondary} onClick={() => { window.location.hash = 'cases' }}>Manage cases</button>
           </div>
@@ -194,7 +182,7 @@ export function DashboardModule() {
               {cases.map(c => (
                 <li key={c.id} className={`rounded-xl border p-3 ${s.selectedCaseId === c.id ? 'border-primary bg-primary/5' : 'border-border'}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <button className="text-left font-medium hover:underline" onClick={() => { s.setSelectedCaseId(c.id); window.location.hash = 'cases' }}>{c.title}</button>
+                    <button className="inline-flex min-h-9 items-center text-left font-medium hover:underline" onClick={() => { s.setSelectedCaseId(c.id); window.location.hash = 'cases' }}>{c.title}</button>
                     <div className="flex items-center gap-2">
                       <Pill tone={['active','monitoring','open','in_progress'].includes(String(c.status||'').toLowerCase()) ? 'ok' : 'muted'}>{c.status || '—'}</Pill>
                       <span className={mutedText}>{encountersByCase.get(c.id) || 0} encounter(s)</span>
@@ -209,7 +197,7 @@ export function DashboardModule() {
 
         {/* Encounters summary */}
         <section className={cardCls}>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="text-lg font-semibold">Encounters &amp; visits</h3>
             <button className={btnSecondary} onClick={() => { window.location.hash = 'records' }}>Open encounters</button>
           </div>
@@ -238,7 +226,7 @@ export function DashboardModule() {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Clinical snapshot */}
         <section className={cardCls}>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="text-lg font-semibold">Clinical snapshot</h3>
             <button className={btnSecondary} onClick={() => { window.location.hash = 'records' }}>Manage records</button>
           </div>
@@ -261,7 +249,7 @@ export function DashboardModule() {
 
         {/* Export */}
         <section className={cardCls}>
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="text-lg font-semibold">Export member data</h3>
             <button className={btnPrimary} onClick={() => s.run('export', doExport)}>Download export</button>
           </div>

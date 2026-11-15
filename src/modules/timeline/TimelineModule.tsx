@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Home, RefreshCw } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Banner, Field, btnPrimary, btnSecondary, cardCls, inputCls, mutedText, useAppState } from '@/modules/AppState'
 
@@ -82,9 +83,10 @@ export function TimelineModule() {
 
   if (!s.familyId || !s.selectedPatientId) return (
     <section className={cardCls}>
-      <h2 className="text-xl font-semibold tracking-tight">Unified medical timeline</h2>
-      <p className={`${mutedText} mt-2`}>Timeline is specific to a member and can’t be viewed untethered. Select a <strong>family</strong> and <strong>member</strong> from the sidebar or the member dashboard.</p>
-      <button className={`${btnSecondary} mt-3`} onClick={() => { window.location.hash = 'dashboard' }}>Back to member dashboard</button>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xl font-semibold tracking-tight">Timeline</h2>
+        <button className={`${btnSecondary} h-10 w-10 !px-0`} title="Home" aria-label="Home" onClick={() => { window.location.hash = 'dashboard' }}><Home className="h-4 w-4" /></button>
+      </div>
     </section>
   )
 
@@ -95,11 +97,10 @@ export function TimelineModule() {
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <button className={`${btnSecondary} text-xs`} onClick={() => { window.location.hash = 'dashboard' }}>← Member dashboard</button>
-              <span className={mutedText}>Member: <strong className="text-foreground/80">{s.selectedPatient?.preferred_name || s.selectedPatient?.legal_name || '—'}</strong></span>
+              <button className={`${btnSecondary} h-9 w-9 !px-0`} title="Home" aria-label="Home" onClick={() => { window.location.hash = 'dashboard' }}><Home className="h-4 w-4" /></button>
+              <span className={mutedText}><strong className="text-foreground/80">{s.selectedPatient?.preferred_name || s.selectedPatient?.legal_name || '—'}</strong></span>
             </div>
-            <h2 className="mt-2 text-xl font-semibold tracking-tight">Unified medical timeline</h2>
-            <p className={`${mutedText} mt-1`}>Chronological events for this member, sorted by clinical/event date (not upload date). Missing dates are clearly labelled. Trace events to source modules/case/encounter/document context.</p>
+            <h2 className="mt-2 text-xl font-semibold tracking-tight">Timeline</h2>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:w-[620px]">
             <Field label="Case filter"><select className={inputCls} value={caseId} onChange={e => setCaseId(e.target.value)}><option value="">All cases</option>{cases.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></Field>
@@ -108,16 +109,15 @@ export function TimelineModule() {
           </div>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-          <button className={btnSecondary} onClick={() => s.run('timeline-refresh', () => load(true))}>Refresh</button>
-          {meta && <span className={mutedText}>Showing {filtered.length} event(s) in view · total clinical: {meta.total ?? '—'} · stable pagination by event date</span>}
-          {meta?.documents_merged ? <span className={mutedText}>· documents merged: {meta.documents_merged}</span> : <span className={mutedText}>· document events included when document service reachable</span>}
+          <button className={`${btnSecondary} h-9 w-9 !px-0`} title="Refresh" aria-label="Refresh" onClick={() => s.run('timeline-refresh', () => load(true))}><RefreshCw className="h-4 w-4" /></button>
+          {meta && <span className={mutedText}>{filtered.length}</span>}
         </div>
       </section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <section className={cardCls}>
           <h3 className="font-medium">Chronological events</h3>
-          {grouped.length === 0 ? <p className={`${mutedText} mt-3`}>No timeline events found for this patient/scope. Add encounters, clinical records, or documents to build the timeline (missing data is shown explicitly, never invented).</p> : (
+          {grouped.length === 0 ? <p className={`${mutedText} mt-3`}>No events.</p> : (
             <div className="mt-4 space-y-5">
               {grouped.map(([date, items]) => (
                 <div key={date}>
@@ -145,7 +145,7 @@ export function TimelineModule() {
             <div className="mt-3 space-y-3 text-sm">
               <div><p className="font-semibold capitalize">{eventLabel(selected)}</p><p className={mutedText}>Type: {String(selected.event_type).replace(/_/g,' ')} · Date: {fmtDate(selected.event_date)} {selected.date_missing ? '(not recorded)' : ''}</p></div>
               {selected.summary && <div><p className="font-medium">Summary</p><p className={mutedText}>{selected.summary}</p></div>}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <div><p className="font-medium">Status</p><p className={mutedText}>{selected.status || '—'}</p></div>
                 <div><p className="font-medium">Subtype</p><p className={mutedText}>{selected.subtype || '—'}</p></div>
                 <div><p className="font-medium">Case link</p><p className={mutedText}>{selected.case_id || '—'}</p></div>
@@ -157,7 +157,7 @@ export function TimelineModule() {
                 {selected.case_id && <button className={btnSecondary} onClick={() => { window.location.hash = 'cases' }}>Go to Cases</button>}
                 {selected.event_type === 'document' && <button className={btnSecondary} onClick={() => { window.location.hash = 'documents' }}>Go to Documents</button>}
               </div>
-              <p className={mutedText}>Source traceability: event records include source identifiers/provenance fields where available; navigate to the source module for full record/document context.</p>
+
             </div>
           )}
         </section>

@@ -1,5 +1,6 @@
 import React from 'react'
 import {
+  Banknote,
   BriefcaseMedical,
   ChevronDown,
   Database,
@@ -9,15 +10,18 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Users,
+  UsersRound,
   X,
 } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { cn } from '@/lib/utils'
 import { useAppState } from '@/modules/AppState'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/base-ui/popover'
+import { ThemeToggleButton } from '@/components/ui/skiper-ui/theme-toggle'
+import { getStoredTheme, toggleTheme, type Theme } from '@/lib/theme'
 
 export type NavKey =
   | 'dashboard'
-  | 'members'
   | 'cases'
   | 'records'
   | 'medschedules'
@@ -28,11 +32,10 @@ export type NavKey =
 
 const navItems: Array<{ key: NavKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { key: 'dashboard', label: 'Home', icon: LayoutDashboard },
-  { key: 'members', label: '1. Members', icon: Users },
-  { key: 'cases', label: '2. Cases', icon: BriefcaseMedical },
-  { key: 'records', label: '3. Encounters & Lab Tests', icon: FileText },
-  { key: 'documents', label: '4. Documents', icon: FileStack },
-  { key: 'insurance', label: 'Insurance & Claims', icon: FileStack },
+  { key: 'cases', label: 'Cases', icon: BriefcaseMedical },
+  { key: 'records', label: 'Encounters & Lab Tests', icon: FileText },
+  { key: 'documents', label: 'Documents', icon: FileStack },
+  { key: 'insurance', label: 'Insurance & Claims', icon: Banknote },
   { key: 'masterdata', label: 'Master Data', icon: Database },
 ]
 
@@ -80,15 +83,67 @@ function NavButton({
 
 function SidebarSelectors({ collapsed, mobile }: { collapsed: boolean; mobile: boolean }) {
   const s = useAppState()
+  const [pickerMode, setPickerMode] = React.useState<'family' | 'member'>('family')
   const show = mobile || !collapsed
+  const sel = 'h-9 w-full appearance-none rounded-lg border border-sidebar-border bg-sidebar-accent/40 pl-2.5 pr-7 text-xs text-sidebar-foreground outline-none focus:border-sidebar-ring focus:ring-1 focus:ring-sidebar-ring/40'
+
   if (!show) {
     return (
-      <div className="flex justify-center border-b border-sidebar-border px-2 py-2" title={`${s.selectedFamily?.name || 'No family'} / ${s.selectedPatient ? (s.selectedPatient.preferred_name || s.selectedPatient.legal_name) : 'No member'}`}>
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sidebar-accent/60 text-[10px] font-semibold text-sidebar-foreground/80">FM</div>
+      <div className="flex justify-center border-b border-sidebar-border px-2 py-2">
+        <Popover>
+          <PopoverTrigger
+            type="button"
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-sidebar-accent/60 text-sidebar-foreground/80 transition-all duration-200 hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/60"
+            title={`${s.selectedFamily?.name || 'No family'} / ${s.selectedPatient ? (s.selectedPatient.preferred_name || s.selectedPatient.legal_name) : 'No member'}`}
+            aria-label="Select family or member"
+          >
+            <UsersRound className="h-4 w-4" />
+          </PopoverTrigger>
+          <PopoverContent side="right" align="start" sideOffset={24} className="w-72 p-3">
+            <div className="mb-3 flex gap-1 rounded-lg bg-muted/50 p-1">
+              <button
+                type="button"
+                className={cn('flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-all duration-200', pickerMode === 'family' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                onClick={() => setPickerMode('family')}
+              >
+                Family
+              </button>
+              <button
+                type="button"
+                className={cn('flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-all duration-200', pickerMode === 'member' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
+                onClick={() => setPickerMode('member')}
+              >
+                Member
+              </button>
+            </div>
+            {pickerMode === 'family' ? (
+              <div className="relative">
+                <label className="mb-1 block text-[11px] text-muted-foreground">Family</label>
+                <select className={sel} value={s.familyId} onChange={e => { s.setFamilyId(e.target.value); s.setSelectedPatientId(''); s.setSelectedCaseId('') }}>
+                  <option value="">Select family</option>
+                  {s.families.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2 top-[1.55rem] h-3.5 w-3.5 text-muted-foreground" />
+              </div>
+            ) : (
+              <div className="relative">
+                <label className="mb-1 block text-[11px] text-muted-foreground">Member</label>
+                <select className={sel} value={s.selectedPatientId} onChange={e => { s.setSelectedPatientId(e.target.value); s.setSelectedCaseId('') }} disabled={!s.familyId}>
+                  <option value="">{s.familyId ? 'Select member' : 'Select family first'}</option>
+                  {s.patients.map(p => <option key={p.id} value={p.id}>{p.preferred_name || p.legal_name}</option>)}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2 top-[1.55rem] h-3.5 w-3.5 text-muted-foreground" />
+              </div>
+            )}
+            <p className="mt-3 truncate text-[11px] text-muted-foreground">
+              {s.selectedFamily?.name || 'No family'} · {s.selectedPatient ? (s.selectedPatient.preferred_name || s.selectedPatient.legal_name) : 'No member'}
+            </p>
+          </PopoverContent>
+        </Popover>
       </div>
     )
   }
-  const sel = 'h-9 w-full appearance-none rounded-lg border border-sidebar-border bg-sidebar-accent/40 pl-2.5 pr-7 text-xs text-sidebar-foreground outline-none focus:border-sidebar-ring focus:ring-1 focus:ring-sidebar-ring/40'
+
   return (
     <div className="space-y-2 border-b border-sidebar-border px-3 py-3">
       <p className="px-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Context</p>
@@ -132,6 +187,7 @@ export function SidebarLayout({
   children: React.ReactNode
 }) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
+  const [theme, setTheme] = React.useState<Theme>(() => (typeof window === 'undefined' ? 'light' : getStoredTheme()))
   const [collapsed, setCollapsed] = React.useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     try {
@@ -226,21 +282,11 @@ export function SidebarLayout({
         ))}
       </nav>
 
-      <div className={cn('shrink-0 border-t border-sidebar-border p-3 text-xs text-muted-foreground', collapsed && !mobile && 'px-2 text-center')}>
-        {!collapsed || mobile ? (
-          <>
-            <div>
-              Backend: <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground/80">/v1</code>
-              <span className="mx-1">·</span>
-              Docs: <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-foreground/80">/docs</code>
-            </div>
-            <div className="mt-2 text-[11px] leading-relaxed text-muted-foreground/90">Kunnankada Tech Inc. 2026</div>
-          </>
-        ) : (
-          <span title="Kunnankada Tech Inc. 2026" className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-muted/60 text-[10px] font-semibold text-foreground/70">
-            KT
-          </span>
-        )}
+      <div className={cn('shrink-0 border-t border-sidebar-border p-3', collapsed && !mobile && 'px-2')}>
+        <div className={cn('flex items-center', collapsed && !mobile ? 'justify-center' : 'justify-between gap-2')}>
+          {(!collapsed || mobile) && <div className="text-[11px] leading-relaxed text-muted-foreground/90">Kunnankada Tech Inc. 2026</div>}
+          <ThemeToggleButton isDark={theme === 'dark'} onToggle={() => setTheme(t => toggleTheme(t))} className={cn('shrink-0', collapsed && !mobile ? 'size-8 p-1.5' : 'size-9 p-1.5')} />
+        </div>
       </div>
     </>
   )
@@ -266,19 +312,34 @@ export function SidebarLayout({
       </div>
 
       {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-foreground/20 backdrop-blur-[1px]" onClick={() => setMobileOpen(false)} />
-          <aside className="absolute inset-y-3 left-3 flex w-[18.5rem] max-w-[86vw] flex-col overflow-hidden rounded-2xl border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl">
-            <SidebarContent mobile />
-          </aside>
-        </div>
-      )}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <motion.div
+              className="absolute inset-0 bg-foreground/30"
+              onClick={() => setMobileOpen(false)}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+            />
+            <motion.aside
+              className="absolute inset-y-3 left-3 flex w-[18.5rem] max-w-[86vw] flex-col overflow-hidden rounded-2xl border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-2xl"
+              initial={{ x: -24, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: -24, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+            >
+              <SidebarContent mobile />
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Desktop floating sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-4 left-4 z-40 hidden flex-col overflow-hidden rounded-2xl border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-lg transition-[width] duration-200 ease-out lg:flex',
+          'fixed inset-y-4 left-4 z-40 hidden flex-col rounded-2xl border border-sidebar-border bg-sidebar text-sidebar-foreground shadow-lg transition-[width] duration-200 ease-out lg:flex',
           collapsed ? 'w-[4.75rem]' : 'w-72'
         )}
       >
@@ -292,9 +353,6 @@ export function SidebarLayout({
           collapsed ? 'lg:pl-[calc(4.75rem+2rem)]' : 'lg:pl-[calc(18rem+2rem)]'
         )}
       >
-        <header className="hidden border-b border-border/70 bg-background/90 px-6 py-4 backdrop-blur supports-[backdrop-filter]:bg-background/70 lg:block xl:px-8">
-          <p className="text-base font-semibold tracking-tight text-foreground">{activeLabel}</p>
-        </header>
         <main className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
           <div className="space-y-6">
             {children}

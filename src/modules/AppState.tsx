@@ -1,4 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Plus, X } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import { api } from '@/lib/api'
 
 export type Family = { id: string; name: string; status?: string; membership_role?: string }
@@ -85,12 +88,71 @@ export function useAppState() {
   return ctx
 }
 
-export const inputCls = 'h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs outline-none transition placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50'
-export const btn = 'inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50'
-export const btnPrimary = `${btn} bg-primary text-primary-foreground shadow-sm hover:opacity-90`
-export const btnSecondary = `${btn} border border-border bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground`
+export const inputCls = 'h-10 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs outline-none transition-all duration-200 placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50'
+export const btn = 'inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium transition-all duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50'
+export const btnPrimary = `${btn} bg-primary text-primary-foreground shadow-sm hover:opacity-90 hover:shadow-md`
+export const btnSecondary = `${btn} border border-border bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground hover:shadow-sm`
 export function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block space-y-1.5 text-sm"><span className="block font-medium text-foreground/90">{label}</span>{children}</label> }
-export function Banner({ error, notice }: { error?: string; notice?: string }) { if (!error && !notice) return null; return <div className={`rounded-xl border px-4 py-3 text-sm ${error ? 'border-destructive/20 bg-destructive/10 text-destructive' : 'border-primary/20 bg-primary/10 text-foreground'}`}>{error || notice}</div> }
+export function Banner({ error, notice }: { error?: string; notice?: string }) {
+  return (
+    <AnimatePresence>
+      {(error || notice) && (
+        <motion.div
+          key={error ? `e-${error}` : `n-${notice}`}
+          initial={{ opacity: 0, y: -8, height: 0 }}
+          animate={{ opacity: 1, y: 0, height: 'auto' }}
+          exit={{ opacity: 0, y: -6, height: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className={`overflow-hidden rounded-xl border px-4 py-3 text-sm ${error ? 'border-destructive/20 bg-destructive/10 text-destructive' : 'border-primary/20 bg-primary/10 text-foreground'}`}
+        >
+          {error || notice}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
 
-export const cardCls = 'rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6'
+export const cardCls = 'motion-safe:animate-card-in rounded-[24px] border border-border/40 bg-neutral-50 p-5 shadow-sm transition-all duration-300 sm:p-6 dark:bg-card shadow-[rgba(17,24,28,0.08)_0_0_0_1px,rgba(17,24,28,0.08)_0_1px_2px_-1px,rgba(17,24,28,0.04)_0_2px_4px] dark:shadow-[0_1px_0_0_rgba(255,255,255,0.03)_inset,0_0_0_1px_rgba(255,255,255,0.03)_inset,0_0_0_1px_rgba(0,0,0,0.1),0_2px_2px_0_rgba(0,0,0,0.1),0_4px_4px_0_rgba(0,0,0,0.1),0_8px_8px_0_rgba(0,0,0,0.1)]'
 export const mutedText = 'text-sm text-muted-foreground'
+
+export function Modal({ open, title, onClose, children, wide = false }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
+  if (typeof document === 'undefined') return null
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4"
+          onClick={onClose}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <motion.div
+            className={`max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border/60 bg-card p-4 shadow-2xl shadow-black/20 ring-1 ring-black/5 sm:rounded-2xl sm:p-5 ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
+            onClick={(e) => e.stopPropagation()}
+            initial={{ opacity: 0, y: 32, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.985 }}
+            transition={{ type: 'spring', stiffness: 340, damping: 28, mass: 0.9 }}
+          >
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="text-lg font-semibold">{title}</h3>
+              <button className={`${btnSecondary} h-10 w-10 shrink-0 !px-0`} onClick={onClose} aria-label="Close" title="Close"><X className="h-5 w-5" /></button>
+            </div>
+            {children}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body
+  )
+}
+
+export function PlusButton({ onClick, label, disabled }: { onClick: () => void; label: string; disabled?: boolean }) {
+  return (
+    <button className={`${btnPrimary} h-10 w-10 shrink-0 !px-0`} title={label} aria-label={label} onClick={onClick} disabled={disabled}>
+      <Plus className="h-5 w-5" />
+    </button>
+  )
+}
