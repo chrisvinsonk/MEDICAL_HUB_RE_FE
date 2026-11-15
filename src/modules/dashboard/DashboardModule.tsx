@@ -3,14 +3,14 @@ import { Download, RefreshCw, UserCog } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Banner, btnPrimary, btnSecondary, cardCls, mutedText, useAppState } from '@/modules/AppState'
 
-function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-muted/20 p-4">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
-      {hint && <p className={`${mutedText} mt-1`}>{hint}</p>}
-    </div>
-  )
+function Stat({ label, value, hint, onClick }: { label: string; value: string | number; hint?: string; onClick?: () => void }) {
+  const cls = "rounded-xl border border-border bg-muted/20 p-4 text-left transition hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+  const inner = (<>
+    <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+    <p className="mt-1 text-2xl font-semibold text-foreground">{value}</p>
+    {hint && <p className={`${mutedText} mt-1`}>{hint}</p>}
+  </>)
+  return onClick ? <button type="button" onClick={onClick} className={cls}>{inner}</button> : <div className="rounded-xl border border-border bg-muted/20 p-4">{inner}</div>
 }
 
 function Pill({ children, tone = 'muted' }: { children: any; tone?: 'muted' | 'ok' | 'warn' | 'bad' }) {
@@ -150,10 +150,10 @@ export function DashboardModule() {
 
       <section className={cardCls}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <button onClick={() => { window.location.hash = 'timeline' }} className="group rounded-xl border border-border p-4 text-left transition hover:border-primary/40 hover:bg-accent/30">
+          <button onClick={() => { window.location.hash = 'timeline' }} className="group rounded-xl border border-border p-4 text-left transition hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
             <p className="font-medium">Unified timeline</p>
           </button>
-          <button onClick={() => { window.location.hash = 'medschedules' }} className="group rounded-xl border border-border p-4 text-left transition hover:border-primary/40 hover:bg-accent/30">
+          <button onClick={() => { window.location.hash = 'medschedules' }} className="group rounded-xl border border-border p-4 text-left transition hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
             <p className="font-medium">Medication schedules &amp; reminders</p>
           </button>
         </div>
@@ -161,20 +161,20 @@ export function DashboardModule() {
 
       {/* At a glance */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Cases" value={cases.length} hint={`${activeCases.length} active`} />
-        <Stat label="Encounters" value={encounters.length} hint={recentEncounters[0] ? `Latest: ${String(recentEncounters[0].encounter_date || recentEncounters[0].start_at || '').slice(0,10) || 'dated'}` : 'None yet'} />
-        <Stat label="Lab tests/results" value={totalLab} hint={`${recordsSummary['investigations']||0} investigations, ${recordsSummary['observations']||0} observations`} />
-        <Stat label="Clinical records" value={totalClinical} hint="All structured types" />
-        <Stat label="Documents" value={docsCount} hint="All member documents" />
-        <Stat label="Diagnoses" value={recordsSummary['diagnoses'] || 0} hint="Structured diagnoses" />
+        <Stat label="Cases" value={cases.length} hint={`${activeCases.length} active`} onClick={() => { window.location.hash = 'cases' }} />
+        <Stat label="Encounters" value={encounters.length} hint={recentEncounters[0] ? `Latest: ${String(recentEncounters[0].encounter_date || recentEncounters[0].start_at || '').slice(0,10) || 'dated'}` : 'None yet'} onClick={() => { window.location.hash = 'records' }} />
+        <Stat label="Lab tests/results" value={totalLab} hint={`${recordsSummary['investigations']||0} investigations, ${recordsSummary['observations']||0} observations`} onClick={() => { window.location.hash = 'records' }} />
+        <Stat label="Clinical records" value={totalClinical} hint="All structured types" onClick={() => { window.location.hash = 'records' }} />
+        <Stat label="Documents" value={docsCount} hint="All member documents" onClick={() => { window.location.hash = 'documents' }} />
+        <Stat label="Diagnoses" value={recordsSummary['diagnoses'] || 0} hint="Structured diagnoses" onClick={() => { window.location.hash = 'records' }} />
       </section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Cases */}
-        <section className={cardCls}>
+        <section className={`${cardCls} cursor-pointer`} role="button" tabIndex={0} onClick={(e) => { if ((e.target as HTMLElement).closest('button,a')) return; window.location.hash = 'cases' }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { if ((e.target as HTMLElement).closest('button,a')) return; e.preventDefault(); window.location.hash = 'cases' } }}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="text-lg font-semibold">Cases</h3>
-            <button className={btnSecondary} onClick={() => { window.location.hash = 'cases' }}>Manage cases</button>
+            <button className={btnSecondary} onClick={(e) => { e.stopPropagation(); window.location.hash = 'cases' }}>Manage cases</button>
           </div>
           <p className={`${mutedText} mt-1`}>Care episodes for this member. Select a case in the sidebar to work in its context.</p>
           {cases.length === 0 ? <p className={`${mutedText} mt-4`}>No cases yet. Create a case to organize encounters and documents.</p> : (
@@ -196,10 +196,10 @@ export function DashboardModule() {
         </section>
 
         {/* Encounters summary */}
-        <section className={cardCls}>
+        <section className={`${cardCls} cursor-pointer`} role="button" tabIndex={0} onClick={(e) => { if ((e.target as HTMLElement).closest('button,a')) return; window.location.hash = 'records' }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { if ((e.target as HTMLElement).closest('button,a')) return; e.preventDefault(); window.location.hash = 'records' } }}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="text-lg font-semibold">Encounters &amp; visits</h3>
-            <button className={btnSecondary} onClick={() => { window.location.hash = 'records' }}>Open encounters</button>
+            <button className={btnSecondary} onClick={(e) => { e.stopPropagation(); window.location.hash = 'records' }}>Open encounters</button>
           </div>
           <p className={`${mutedText} mt-1`}>Recent visits/events (create encounters and upload their documents in one flow).</p>
           {encounters.length === 0 ? <p className={`${mutedText} mt-4`}>No encounters recorded yet.</p> : (
@@ -225,10 +225,10 @@ export function DashboardModule() {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Clinical snapshot */}
-        <section className={cardCls}>
+        <section className={`${cardCls} cursor-pointer`} role="button" tabIndex={0} onClick={(e) => { if ((e.target as HTMLElement).closest('button,a')) return; window.location.hash = 'records' }} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { if ((e.target as HTMLElement).closest('button,a')) return; e.preventDefault(); window.location.hash = 'records' } }}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <h3 className="text-lg font-semibold">Clinical snapshot</h3>
-            <button className={btnSecondary} onClick={() => { window.location.hash = 'records' }}>Manage records</button>
+            <button className={btnSecondary} onClick={(e) => { e.stopPropagation(); window.location.hash = 'records' }}>Manage records</button>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
             {[
@@ -244,7 +244,7 @@ export function DashboardModule() {
             ))}
           </div>
           <p className={`${mutedText} mt-4`}>Diagnoses, medications, investigations, observations, procedures, and immunisations are tracked in Encounters &amp; Lab Tests and Clinical Records.</p>
-          <button className={`${btnSecondary} mt-3`} onClick={() => { window.location.hash = 'records' }}>Open clinical records</button>
+          <button className={`${btnSecondary} mt-3`} onClick={(e) => { e.stopPropagation(); window.location.hash = 'records' }}>Open clinical records</button>
         </section>
 
         {/* Export */}
