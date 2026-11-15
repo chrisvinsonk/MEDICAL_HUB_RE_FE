@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ChevronDown } from 'lucide-react'
-import { api } from '@/lib/api'
+import { SignIn, SignUp, Show, useAuth, useUser } from '@clerk/react'
+import { api, setTokenGetter } from '@/lib/api'
 import { SidebarLayout, type NavKey } from '@/components/layout/SidebarLayout'
-import { AppStateProvider, Banner, btnPrimary, btnSecondary, cardCls, useAppState } from '@/modules/AppState'
+import { AppStateProvider, Banner, btnPrimary, cardCls, useAppState } from '@/modules/AppState'
 import { DashboardModule } from '@/modules/dashboard/DashboardModule'
-
 import { MasterDataModule } from '@/modules/master-data/MasterDataModule'
 import { CasesModule } from '@/modules/cases/CasesModule'
 import { ClinicalRecordsModule } from '@/modules/clinical-records/ClinicalRecordsModule'
@@ -25,26 +25,18 @@ function keyFromHash(): NavKey {
   return (keys as string[]).includes(resolved) ? (resolved as NavKey) : 'dashboard'
 }
 
-const AUTH_KEY = 'mh-sim-auth'
-
-function LandingPage({ onLogin }: { onLogin: () => void }) {
+function AuthRoutes() {
+  const path = window.location.pathname
+  if (path.startsWith('/sign-up')) {
+    return (
+      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4 [padding-top:max(1rem,env(safe-area-inset-top))] [padding-bottom:max(1rem,env(safe-area-inset-bottom))]">
+        <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl="/" forceRedirectUrl="/" />
+      </div>
+    )
+  }
   return (
     <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4 [padding-top:max(1rem,env(safe-area-inset-top))] [padding-bottom:max(1rem,env(safe-area-inset-bottom))]">
-      <div className="w-full max-w-md space-y-6">
-        <div className="text-center space-y-2">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-base font-semibold text-primary-foreground shadow-sm">MH</div>
-          <h1 className="text-3xl font-semibold tracking-tight">Medical Hub</h1>
-          <p className="text-sm text-muted-foreground">Sign in to continue</p>
-        </div>
-        <section className={cardCls}>
-          <div className="space-y-3">
-            <button className={`${btnPrimary} w-full`} onClick={onLogin}>Continue with Email</button>
-            <button className={`${btnSecondary} w-full`} onClick={onLogin}>Continue with Google</button>
-            <button className={`${btnSecondary} w-full`} onClick={onLogin}>Continue with Apple</button>
-          </div>
-          <p className="mt-4 text-center text-xs text-muted-foreground">Placeholder login options</p>
-        </section>
-      </div>
+      <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" fallbackRedirectUrl="/" forceRedirectUrl="/" />
     </div>
   )
 }
@@ -76,6 +68,7 @@ function SelectionGate() {
         <div className="text-center space-y-1">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-sm font-semibold text-primary-foreground shadow-sm">MH</div>
           <h1 className="text-2xl font-semibold tracking-tight">Medical Hub</h1>
+          <p className="text-sm text-muted-foreground">Select a family and member to continue</p>
         </div>
         <section className={cardCls}>
           <Banner error={s.error} notice={s.notice} />
@@ -113,9 +106,6 @@ function SelectionGate() {
 function AppShell() {
   const s = useAppState()
   const [active, setActive] = useState<NavKey>(keyFromHash())
-  const [authed, setAuthed] = useState<boolean>(() => {
-    try { return window.localStorage.getItem(AUTH_KEY) === '1' } catch { return false }
-  })
   const gated = !s.familyId || !s.selectedPatientId
 
   useEffect(() => {
@@ -124,82 +114,84 @@ function AppShell() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  useEffect(() => {
-    if (gated) {
-      if (window.location.hash && window.location.hash !== '#dashboard') window.location.hash = 'dashboard'
-      if (active !== 'dashboard') setActive('dashboard')
-      return
-    }
-    if (active !== 'dashboard' && keyFromHash() === 'dashboard' && (!window.location.hash || window.location.hash === '#')) {
-      window.location.hash = 'dashboard'
-    }
-  }, [gated, active])
+  function navigate(k: NavKey) { window.location.hash = k; setActive(k) }
 
-  useEffect(() => {
-    if (!gated && keyFromHash() !== 'dashboard' && (window.location.hash === '' || window.location.hash === '#')) {
-      window.location.hash = 'dashboard'
-      setActive('dashboard')
-    }
-  }, [gated])
-
-  function login() {
-    try { window.localStorage.setItem(AUTH_KEY, '1') } catch {}
-    setAuthed(true)
-    window.location.hash = 'dashboard'
-  }
-  function logout() {
-    try { window.localStorage.removeItem(AUTH_KEY) } catch {}
-    s.setFamilyId('')
-    s.setSelectedPatientId('')
-    s.setSelectedCaseId('')
-    setAuthed(false)
-    window.location.hash = 'dashboard'
-    setActive('dashboard')
-  }
-
-  if (!authed) return <LandingPage onLogin={login} />
   if (gated) return <SelectionGate />
 
-  const navigate = (key: NavKey) => {
-    window.location.hash = key
-    setActive(key)
-  }
-
-  const page =
-    active === 'masterdata' ? <MasterDataModule /> :
-    active === 'cases' ? <CasesModule /> :
-    active === 'records' ? <ClinicalRecordsModule /> :
-    active === 'medschedules' ? <MedicationSchedulesModule /> :
-    active === 'insurance' ? <InsuranceModule /> :
-    active === 'timeline' ? <TimelineModule /> :
-    active === 'documents' ? <DocumentsModule /> :
-    <DashboardModule />
-
-  const content = (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={active}
-        initial={{ opacity: 0, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.12, ease: 'easeOut' }}
-      >
-        {page}
-      </motion.div>
-    </AnimatePresence>
-  )
+  const content = (() => {
+    switch (active) {
+      case 'dashboard': return <DashboardModule />
+      case 'cases': return <CasesModule />
+      case 'records': return <ClinicalRecordsModule />
+      case 'medschedules': return <MedicationSchedulesModule />
+      case 'insurance': return <InsuranceModule />
+      case 'timeline': return <TimelineModule />
+      case 'documents': return <DocumentsModule />
+      case 'masterdata': return <MasterDataModule />
+      default: return <DashboardModule />
+    }
+  })()
 
   return (
-    <SidebarLayout active={active} onNavigate={navigate} onLogout={logout}>
-      {content}
+    <SidebarLayout active={active} onNavigate={navigate}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={active}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+        >
+          {content}
+        </motion.div>
+      </AnimatePresence>
     </SidebarLayout>
   )
 }
 
-export default function App() {
+function SignedInApp() {
+  const { getToken, isLoaded } = useAuth()
+  const { user } = useUser()
+
+  useEffect(() => {
+    setTokenGetter(async () => {
+      try { return await getToken() } catch { return null }
+    })
+    return () => setTokenGetter(null)
+  }, [getToken])
+
+  if (!isLoaded) {
+    return <div className="min-h-screen bg-background text-foreground flex items-center justify-center"><p className="text-sm text-muted-foreground">Loading…</p></div>
+  }
+
+  // Clerk provides external identity; internal app identity is resolved by backend from token.
+  // Keep local app userId unset so API relies on Authorization token rather than x-user-id.
+  void user
   return (
     <AppStateProvider>
       <AppShell />
     </AppStateProvider>
   )
+}
+
+function AuthGate() {
+  const path = window.location.pathname
+  if (path.startsWith('/sign-in') || path.startsWith('/sign-up')) {
+    return <AuthRoutes />
+  }
+  return (
+    <>
+      <Show when="signed-out">
+        <AuthRoutes />
+      </Show>
+      <Show when="signed-in">
+        <SignedInApp />
+      </Show>
+    </>
+  )
+}
+
+export default function App() {
+  // normalize root to sign-in for signed-out handled by Clerk components/redirects; ensure hash routes work on /
+  return <AuthGate />
 }

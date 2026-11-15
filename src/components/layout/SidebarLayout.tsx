@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
+import { UserButton } from '@clerk/react'
 import { cn } from '@/lib/utils'
 import { useAppState } from '@/modules/AppState'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/base-ui/popover'
@@ -289,6 +290,9 @@ export function SidebarLayout({
         <div className={cn('flex items-center', collapsed && !mobile ? 'justify-center' : 'justify-between gap-2')}>
           {(!collapsed || mobile) && <div className="text-[11px] leading-relaxed text-muted-foreground/90">Kunnankada Tech Inc. 2026</div>}
           <div className="flex items-center gap-1">
+            <div className={cn('flex items-center justify-center', collapsed && !mobile ? 'size-8' : 'min-h-9')}>
+              <UserButton appearance={{ elements: { avatarBox: collapsed && !mobile ? 'size-7' : 'size-8' } }} />
+            </div>
             {onLogout && (
               <button
                 type="button"
