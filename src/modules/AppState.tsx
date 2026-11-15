@@ -48,7 +48,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setLoading(label); setError(''); setNotice('')
     try { await fn() } catch (e: any) { setError(e.message || 'Request failed') } finally { setLoading('') }
   }
-  async function refreshFamilies() { const res = await api.listFamilies(userId || undefined); setFamilies(res.data || []); if (!familyId && res.data?.[0]) setFamilyId(res.data[0].id) }
+  async function refreshFamilies() { const res = await api.listFamilies(userId || undefined); setFamilies(res.data || []) }
   async function refreshFamilyData(fid = familyId) {
     if (!fid) { setMemberships([]); setPatients([]); setCases([]); setSelectedCaseId(''); return }
     const [m, p] = await Promise.all([api.listMemberships(fid, userId || undefined), api.listPatients(fid, userId || undefined)])
