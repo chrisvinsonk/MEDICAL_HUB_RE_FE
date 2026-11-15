@@ -15,10 +15,8 @@ export function CasesModule() {
   const [detail, setDetail] = useState<any | null>(null)
   const [form, setForm] = useState({ title: '', description: '', status: 'active', start_date: '', end_date: '', primary_diagnosis_text: '', speciality_ids: [] as string[], provider_id: '' })
   const [showCreate, setShowCreate] = useState(false)
-  const [encounters, setEncounters] = useState<any[]>([])
+  const [timeline, setTimeline] = useState<any[]>([])
   const [clinical, setClinical] = useState<Record<string, any[]>>({})
-  const [documents, setDocuments] = useState<any[]>([])
-  const [docDetails, setDocDetails] = useState<Record<string, any>>({})
 
   const selectedCase = useMemo(() => cases.find(c => c.id === selectedId) || detail, [cases, selectedId, detail])
 
@@ -40,27 +38,17 @@ export function CasesModule() {
     setDetail(res.data || null)
   }
   async function loadWorkspace(caseObj: any) {
-    if (!s.familyId || !caseObj) { setEncounters([]); setClinical({}); setDocuments([]); setDocDetails({}); return }
+    if (!s.familyId || !caseObj) { setTimeline([]); setClinical({}); return }
     const pid = caseObj.patient_id || s.selectedPatientId
-    if (!pid) { setEncounters([]); setClinical({}); setDocuments([]); return }
-    const [encRes, docRes, ...clinRes] = await Promise.all([
-      api.listEncounters(s.familyId, pid, caseObj.id, s.userId || undefined).catch(() => ({ data: [] })),
-      api.listDocuments(s.familyId, { patient_id: pid }, s.userId || undefined).catch(() => ({ data: [] })),
+    if (!pid) { setTimeline([]); setClinical({}); return }
+    const [tlRes, ...clinRes] = await Promise.all([
+      api.getCaseTimeline(s.familyId, caseObj.id, s.userId || undefined).catch(() => ({ data: [] })),
       ...CLINICAL_TYPES.map(t => api.listClinicalRecords(s.familyId, t, pid, { case_id: caseObj.id }, s.userId || undefined).catch(() => ({ data: [] }))),
     ])
-    setEncounters((encRes.data || []).sort((a:any,b:any)=>String(b.encounter_date||b.start_at||b.created_at).localeCompare(String(a.encounter_date||a.start_at||a.created_at))))
+    setTimeline(tlRes.data || [])
     const cMap: Record<string, any[]> = {}
     CLINICAL_TYPES.forEach((t, i) => { cMap[t] = (clinRes[i] as any)?.data || [] })
     setClinical(cMap)
-    const docs = (docRes.data || [])
-    setDocuments(docs)
-    // fetch details/links for a subset to detect case linkage
-    const details: Record<string, any> = {}
-    const subset = docs.slice(0, 30)
-    await Promise.all(subset.map(async (d:any) => {
-      try { const r = await api.getDocument(s.familyId, d.id, s.userId || undefined); details[d.id] = r.data || d } catch { details[d.id] = d }
-    }))
-    setDocDetails(details)
   }
 
   useEffect(() => { if (!s.familyId) { setCases([]); return } s.run('m3-cases-init', async () => { await Promise.all([loadRefs(), loadCases()]) }) }, [s.familyId, s.userId])
@@ -73,16 +61,6 @@ export function CasesModule() {
   function toggleSpec(id: string) {
     setForm(f => ({ ...f, speciality_ids: f.speciality_ids.includes(id) ? f.speciality_ids.filter(x => x !== id) : [...f.speciality_ids, id] }))
   }
-
-  const caseDocuments = useMemo(() => {
-    if (!selectedCase) return []
-    return documents.filter(d => {
-      const full = docDetails[d.id]
-      const links = full?.links || []
-      return links.some((l:any) => l.target_type === 'case' && String(l.target_id) === String(selectedCase.id))
-    })
-  }, [documents, docDetails, selectedCase])
-  const unlinkedPatientDocs = useMemo(() => documents.filter(d => !caseDocuments.some(cd => cd.id === d.id)).slice(0, 10), [documents, caseDocuments])
 
   const clinicalEntries = useMemo(() => {
     const out: any[] = []
@@ -180,35 +158,61 @@ export function CasesModule() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                  <div className="rounded-xl border border-border p-4">
-                    <h3 className="font-medium">Encounter timeline (case)</h3>
-                    <ul className="mt-2 space-y-2 text-sm max-h-72 overflow-auto pr-1">
-                      {encounters.length === 0 ? <li className={mutedText}>No encounters linked to this case.</li> : encounters.map(e => (
-                        <li key={e.id} className="rounded-lg border border-border p-2">
-                          <p className="font-medium capitalize">{String(e.encounter_type||'encounter').replace('_',' ')} <span className={mutedText}>· {e.status}</span></p>
-                          <p className={mutedText}>{e.encounter_date || (e.start_at ? String(e.start_at).slice(0,10) : 'Date not recorded')} {e.reason ? `· ${e.reason}` : ''}</p>
-                          {e.notes && <p className="mt-1">{e.notes}</p>}
-                        </li>
-                      ))}
-                    </ul>
-                    <button className={`${btnSecondary} mt-3`} onClick={() => { window.location.hash = 'records' }}>Manage encounters/records</button>
-                  </div>
-
-                  <div className="rounded-xl border border-border p-4">
-                    <h3 className="font-medium">Documents (case-linked)</h3>
-                    <ul className="mt-2 space-y-2 text-sm max-h-72 overflow-auto pr-1">
-                      {caseDocuments.length === 0 ? <li className={mutedText}>No documents explicitly linked to this case. Link documents from the Documents module (target: case). Patient documents shown below for context.</li> : caseDocuments.map(d => (
-                        <li key={d.id} className="rounded-lg border border-border p-2">
-                          <p className="font-medium">{d.title || 'Untitled document'}</p>
-                          <p className={mutedText}>{d.category || 'No category'} · {d.document_date || 'Date not recorded'} · {d.status || '—'}</p>
-                          <a className="mt-1 inline-block text-sm underline" href={api.documentDownloadUrl(s.familyId, d.id)} target="_blank" rel="noreferrer">Open/download</a>
-                        </li>
-                      ))}
-                    </ul>
-                    {unlinkedPatientDocs.length > 0 && <div className="mt-3 border-t border-border pt-3"><p className="text-xs font-medium text-muted-foreground uppercase">Other patient documents (context)</p><ul className="mt-2 space-y-1 text-sm">{unlinkedPatientDocs.map(d => <li key={d.id} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><span className="truncate">{d.title || d.id}</span><span className={mutedText}>{d.status}</span></li>)}</ul></div>}
-                    <button className={`${btnSecondary} mt-3`} onClick={() => { window.location.hash = 'documents' }}>Open Documents module</button>
-                  </div>
+                <div className="rounded-xl border border-border p-4">
+                  <h3 className="font-medium">Timeline</h3>
+                  {timeline.length === 0 ? (
+                    <p className={`${mutedText} mt-3`}>No encounters or documents yet.</p>
+                  ) : (
+                    <div className="mt-4 space-y-4">
+                      {timeline.map((item: any) => {
+                        const e = item.encounter
+                        const docs = item.documents || []
+                        const date = item.event_date || (e?.start_at ? String(e.start_at).slice(0,10) : '—')
+                        return (
+                          <div key={`${item.kind}-${item.id}`} className="rounded-xl border border-border p-3">
+                            <div className="flex flex-wrap items-center gap-2 text-sm">
+                              <span className="rounded-full bg-muted px-2.5 py-0.5 font-medium">{date}</span>
+                              {e ? (
+                                <span className="capitalize">{String(e.encounter_type || 'encounter').replace('_', ' ')}{e.status ? <span className={mutedText}> · {e.status}</span> : null}</span>
+                              ) : (
+                                <span>Document</span>
+                              )}
+                            </div>
+                            {docs.length === 0 ? (
+                              <p className={`${mutedText} mt-2 text-sm`}>No documents</p>
+                            ) : (
+                              <div className="mt-3 grid grid-cols-1 gap-3">
+                                {docs.map((d: any) => {
+                                  const mime = d.detected_mime_type || d.mime_type || ''
+                                  const purl = s.familyId ? api.documentPreviewUrl(s.familyId, d.id, d.current_version_id) : '#'
+                                  const durl = s.familyId ? api.documentDownloadUrl(s.familyId, d.id, d.current_version_id) : '#'
+                                  return (
+                                    <div key={d.id} className="rounded-lg border border-border p-2">
+                                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                                        <span className="font-medium truncate">{d.title || 'Untitled'}</span>
+                                        <div className="flex gap-2">
+                                          <a className={`${btnSecondary} inline-flex h-8 items-center px-2 text-xs`} href={purl} target="_blank" rel="noreferrer">Open</a>
+                                          <a className={`${btnSecondary} inline-flex h-8 items-center px-2 text-xs`} href={durl}>Download</a>
+                                        </div>
+                                      </div>
+                                      {mime.startsWith('image/') ? (
+                                        <img src={purl} alt={d.title || 'document'} className="max-h-[360px] w-full rounded-md border border-border bg-muted/20 object-contain" loading="lazy" />
+                                      ) : mime === 'application/pdf' ? (
+                                        <iframe title={d.title || d.id} src={purl} className="h-[360px] w-full rounded-md border border-border bg-white" />
+                                      ) : (
+                                        <a className="text-sm underline" href={purl} target="_blank" rel="noreferrer">Preview</a>
+                                      )}
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                  <button className={`${btnSecondary} mt-3`} onClick={() => { window.location.hash = 'records' }}>Manage encounters</button>
                 </div>
 
                 <div className="rounded-xl border border-border p-4">

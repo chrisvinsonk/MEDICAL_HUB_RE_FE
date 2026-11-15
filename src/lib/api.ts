@@ -58,6 +58,7 @@ export const api = {
     return request<{ data: any[] }>(`/v1/cases?${qs.toString()}`, { familyId, userId });
   },
   getCase: (familyId: string, id: string, userId?: string) => request<{ data: any }>(`/v1/cases/${id}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
+  getCaseTimeline: (familyId: string, id: string, userId?: string) => request<{ data: any[]; meta?: any }>(`/v1/cases/${id}/timeline?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
   createCase: (familyId: string, body: any, userId?: string) => request<{ data: any }>(`/v1/cases`, { method: 'POST', body: JSON.stringify({ ...body, family_id: familyId }), familyId, userId }),
   updateCase: (familyId: string, id: string, body: any, userId?: string) => request<{ data: any }>(`/v1/cases/${id}`, { method: 'PATCH', body: JSON.stringify(body), familyId, userId }),
   closeCase: (familyId: string, id: string, userId?: string) => request<{ data: any }>(`/v1/cases/${id}/close`, { method: 'POST', body: JSON.stringify({}), familyId, userId }),
