@@ -30,15 +30,27 @@ function AuthRoutes() {
   if (path.startsWith('/sign-up')) {
     return (
       <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4 [padding-top:max(1rem,env(safe-area-inset-top))] [padding-bottom:max(1rem,env(safe-area-inset-bottom))]">
-        <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl="/" forceRedirectUrl="/" />
+        <SignUp signInUrl="/sign-in" fallbackRedirectUrl="/" forceRedirectUrl="/" />
       </div>
     )
   }
   return (
     <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4 [padding-top:max(1rem,env(safe-area-inset-top))] [padding-bottom:max(1rem,env(safe-area-inset-bottom))]">
-      <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" fallbackRedirectUrl="/" forceRedirectUrl="/" />
+      <SignIn signUpUrl="/sign-up" fallbackRedirectUrl="/" forceRedirectUrl="/" />
     </div>
   )
+}
+
+function RedirectToSignIn() {
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if (window.location.pathname !== '/sign-in') {
+      window.history.replaceState(null, '', '/sign-in' + window.location.search + window.location.hash)
+    }
+    setReady(true)
+  }, [])
+  if (!ready) return <div className="min-h-screen bg-background" />
+  return <AuthRoutes />
 }
 
 function SelectionGate() {
@@ -182,7 +194,7 @@ function AuthGate() {
   return (
     <>
       <Show when="signed-out">
-        <AuthRoutes />
+        <RedirectToSignIn />
       </Show>
       <Show when="signed-in">
         <SignedInApp />
