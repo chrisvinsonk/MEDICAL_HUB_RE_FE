@@ -22,11 +22,11 @@ export const PopoverContent = React.forwardRef<
   React.HTMLAttributes<HTMLDivElement> & { align?: 'start' | 'center' | 'end'; side?: 'top' | 'bottom' | 'left' | 'right'; sideOffset?: number }
 >(({ className, align = 'center', side = 'bottom', sideOffset = 4, children, ...props }, ref) => (
   <Pop.Portal>
-    <Pop.Positioner side={side} sideOffset={sideOffset} align={align}>
+    <Pop.Positioner side={side} sideOffset={sideOffset} align={align} className="z-[60]">
       <Pop.Popup
         ref={ref as any}
         className={cn(
-          'z-[60] origin-[var(--transform-origin)] rounded-md border border-border bg-popover p-4 text-popover-foreground shadow-md outline-none',
+          'origin-[var(--transform-origin)] rounded-md border border-border bg-popover p-4 text-popover-foreground shadow-md outline-none',
           className
         )}
         {...(props as any)}
