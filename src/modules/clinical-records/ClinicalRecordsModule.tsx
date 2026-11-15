@@ -208,10 +208,10 @@ export function ClinicalRecordsModule() {
           </div>
           <PlusButton label="Create encounter" onClick={() => { setEncForm({ encounter_type: 'consultation', status: 'planned', encounter_date: '', start_at: '', end_at: '', timezone: '', case_id: s.selectedCaseId || '', reason: '', notes: '' }); setEncFiles([]); setShowEncCreate(true) }} />
         </div>
-        <div className="mt-4 grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 flex flex-col gap-3">
           {encounters.map(e => (
-            <div key={e.id} className="rounded-xl border border-border p-3 text-sm">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="font-medium capitalize">{String(e.encounter_type).replace('_',' ')}</p><span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{e.status}</span></div>
+            <div key={e.id} className="w-full rounded-xl border border-border p-4 text-sm">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"><p className="font-medium capitalize">{String(e.encounter_type).replace('_',' ')}</p><span className="w-fit rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{e.status}</span></div>
               <p className={mutedText}>{e.encounter_date || (e.start_at ? new Date(e.start_at).toLocaleString() : '—')} {e.case_id ? '· linked to case' : '· no case linked'}</p>
               {e.reason && <p className="mt-1">{e.reason}</p>}
               {(encDocs[e.id] || []).length > 0 && (
