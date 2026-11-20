@@ -185,4 +185,7 @@ export const api = {
   // M10 FHIR evaluation/export
   getFhirEvaluation: (familyId: string, userId?: string) => request<{ data: any }>(`/v1/fhir/evaluation?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
   exportFhirPatient: (familyId: string, patientId: string, userId?: string) => request<{ bundle: any; meta: any }>(`/v1/fhir/export/patient/${patientId}?familyId=${encodeURIComponent(familyId)}`, { familyId, userId }),
+
+  // IAM / RBAC
+  getMe: () => request<{ data: any }>('/v1/me'),
 };

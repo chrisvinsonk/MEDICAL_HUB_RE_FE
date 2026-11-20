@@ -177,7 +177,7 @@ export function ClinicalRecordsModule() {
             <p className={`${mutedText} mt-1`}>Each encounter is attributed to a hospital/facility and doctor. Visits and diagnostic/clinical records are captured as encounters in the case timeline; record details as notes/remarks.</p>
             {s.selectedCase && <p className="mt-2 text-sm"><span className={mutedText}>Case:</span> <strong>{s.selectedCase.title}</strong></p>}
           </div>
-          <PlusButton label="Add encounter / record" onClick={() => { setEncForm(emptyEnc(s.selectedCaseId || '')); setEncFiles([]); setShowEncCreate(true) }} />
+          <PlusButton label="Add encounter / record" disabled={!s.canWriteClinical} onClick={() => { setEncForm(emptyEnc(s.selectedCaseId || '')); setEncFiles([]); setShowEncCreate(true) }} />
         </div>
 
         <div className="mt-4 flex flex-col gap-3">
@@ -298,7 +298,7 @@ export function ClinicalRecordsModule() {
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           {encUploading && <span className={`${mutedText} sm:mr-auto`}>Saving and linking {encFiles.length} document(s)…</span>}
           <button className={btnSecondary} onClick={() => setShowEncCreate(false)} disabled={encUploading}>Cancel</button>
-          <button className={btnPrimary} disabled={encUploading || !encForm.facility_id || !encForm.provider_id} onClick={() => s.run('create-enc', createEncounter)}>{encUploading ? 'Saving…' : (isDiagnostic ? 'Save record' : 'Save encounter')}</button>
+          <button className={btnPrimary} disabled={encUploading || !encForm.facility_id || !encForm.provider_id || !s.canWriteClinical} onClick={() => s.run('create-enc', createEncounter)}>{encUploading ? 'Saving…' : (isDiagnostic ? 'Save record' : 'Save encounter')}</button>
         </div>
       </Modal>
 
@@ -314,7 +314,7 @@ export function ClinicalRecordsModule() {
                 <a className={`${btnSecondary} inline-flex h-10 items-center px-3`} href={familyId ? api.documentPreviewUrl(familyId, docDetail.id, docDetail.current_version_id) : '#'} target="_blank" rel="noreferrer">Preview</a>
                 <a className={`${btnSecondary} inline-flex h-10 items-center px-3`} href={familyId ? api.documentDownloadUrl(familyId, docDetail.id, docDetail.current_version_id) : '#'}>Download</a>
                 {!docEditing ? (
-                  <button className={`${btnPrimary} h-10 px-3`} onClick={() => setDocEditing(true)}>Edit</button>
+                  <button className={`${btnPrimary} h-10 px-3`} disabled={!s.canWriteClinical} onClick={() => setDocEditing(true)}>Edit</button>
                 ) : (
                   <button className={`${btnSecondary} h-10 px-3`} onClick={() => { setDocForm({ title: docDetail.title || '', category: docDetail.category || '', document_date: docDetail.document_date || '', notes: docDetail.notes || '', status: docDetail.status || 'active' }); setDocEditing(false) }}>Cancel</button>
                 )}
@@ -340,8 +340,8 @@ export function ClinicalRecordsModule() {
                 <Field label="Status"><select className={inputCls} value={docForm.status} onChange={e => setDocForm(m => ({ ...m, status: e.target.value }))}><option value="active">active</option><option value="unassigned">unassigned</option><option value="archived">archived</option></select></Field>
                 <Field label="Notes"><input className={inputCls} value={docForm.notes} onChange={e => setDocForm(m => ({ ...m, notes: e.target.value }))} /></Field>
                 <div className="flex flex-wrap gap-2 pt-1">
-                  <button className={btnPrimary} onClick={() => s.run('save-doc', saveDoc)}>Save</button>
-                  <button className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20" onClick={() => s.run('delete-doc', deleteDoc)}>Delete</button>
+                  <button className={btnPrimary} disabled={!s.canWriteClinical} onClick={() => s.run('save-doc', saveDoc)}>Save</button>
+                  <button className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20 disabled:opacity-50" disabled={!s.canWriteClinical} onClick={() => s.run('delete-doc', deleteDoc)}>Delete</button>
                 </div>
               </div>
             )}

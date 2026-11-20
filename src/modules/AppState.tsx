@@ -9,6 +9,15 @@ export type Membership = { id: string; user_id: string; role: string; status: st
 export type Patient = { id: string; legal_name: string; preferred_name?: string; date_of_birth?: string; blood_group?: string; status: string; linked_user_id?: string }
 export type CaseItem = { id: string; title: string; status: string; patient_id?: string }
 
+export type MeData = {
+  authenticated: boolean
+  auth_mode: string
+  user: { id: string; email?: string; username?: string; status?: string; clerk_user_id?: string } | null
+  memberships: Array<{ membership_id: string; family_id: string; family_name: string; role: string; status: string; permissions: string[] }>
+  has_family_access: boolean
+  enforcement?: { active: boolean }
+}
+
 type Ctx = {
   userId: string; setUserId: (v: string) => void
   familyId: string; setFamilyId: (v: string) => void
@@ -17,14 +26,33 @@ type Ctx = {
   cases: CaseItem[]; selectedCase?: CaseItem
   loading: string; error: string; notice: string; setNotice: (v: string) => void
   selectedFamily?: Family; selectedPatient?: Patient; isAdmin: boolean
+  me: MeData | null; myMemberships: MeData['memberships']
+  currentRole: string | null; permissions: string[]
+  can: (perm: string) => boolean
+  canReadClinical: boolean; canWriteClinical: boolean
+  canManageFamily: boolean; canManageMembers: boolean; canManageMasterData: boolean; canWritePatient: boolean
+  needsFamilyAccess: boolean
   run: (label: string, fn: () => Promise<void>) => Promise<void>
   refreshFamilies: () => Promise<void>
   refreshFamilyData: (fid?: string) => Promise<void>
   refreshPatientDetails: (pid?: string) => Promise<void>
   refreshCases: (pid?: string) => Promise<void>
+  refreshMe: () => Promise<void>
 }
 
 const AppStateContext = createContext<Ctx | null>(null)
+
+function rolePerms(role?: string | null): string[] {
+  if (!role) return []
+  if (role === 'owner' || role === 'admin') return ['*']
+  if (role === 'member' || role === 'caregiver') return ['family:read','membership:read','patient:read','patient:write','clinical:read','clinical:write','master:read','export:read']
+  if (role === 'viewer') return ['family:read','membership:read','patient:read','clinical:read','master:read','export:read']
+  return []
+}
+function hasPerm(perms: string[], perm: string) {
+  if (!perms || perms.length === 0) return false
+  return perms.includes('*') || perms.includes(perm)
+}
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [userId, setUserId] = useState('')
@@ -38,17 +66,64 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [me, setMe] = useState<MeData | null>(null)
 
   const selectedFamily = useMemo(() => families.find(f => f.id === familyId), [families, familyId])
   const selectedPatient = useMemo(() => patients.find(p => p.id === selectedPatientId), [patients, selectedPatientId])
   const selectedCase = useMemo(() => cases.find(c => c.id === selectedCaseId), [cases, selectedCaseId])
-  const isAdmin = !!selectedFamily?.membership_role && ['owner', 'admin'].includes(selectedFamily.membership_role)
+
+  const myMemberships = me?.memberships || []
+  const currentRole = useMemo(() => {
+    if (familyId) {
+      const m = myMemberships.find(x => x.family_id === familyId)
+      if (m?.role) return m.role
+    }
+    return selectedFamily?.membership_role || null
+  }, [familyId, myMemberships, selectedFamily])
+  const permissions = useMemo(() => {
+    if (familyId) {
+      const m = myMemberships.find(x => x.family_id === familyId)
+      if (m?.permissions?.length) return m.permissions
+    }
+    return rolePerms(currentRole)
+  }, [familyId, myMemberships, currentRole])
+  const enforcementActive = !!me?.enforcement?.active
+  const can = (perm: string) => {
+    // if no enforcement info or dev-open-like, default permissive for UX but backend remains source of truth
+    if (!me) return true
+    if (!enforcementActive) return true
+    if (!currentRole) return false
+    return hasPerm(permissions, perm)
+  }
+  const isAdmin = can('family:manage') || !!currentRole && ['owner','admin'].includes(currentRole)
+  const canReadClinical = can('clinical:read')
+  const canWriteClinical = can('clinical:write')
+  const canWritePatient = can('patient:write')
+  const canManageFamily = can('family:manage')
+  const canManageMembers = can('membership:manage')
+  const canManageMasterData = can('master:write') || can('family:manage')
+  const needsFamilyAccess = !!me && me.authenticated && !me.has_family_access && enforcementActive
 
   async function run(label: string, fn: () => Promise<void>) {
     setLoading(label); setError(''); setNotice('')
     try { await fn() } catch (e: any) { setError(e.message || 'Request failed') } finally { setLoading('') }
   }
-  async function refreshFamilies() { const res = await api.listFamilies(userId || undefined); setFamilies(res.data || []) }
+  async function refreshMe() {
+    try {
+      const res = await api.getMe()
+      setMe(res.data || null)
+      const uid = res.data?.user?.id || ''
+      if (uid) setUserId(uid)
+      return res.data
+    } catch {
+      setMe(null)
+      return null
+    }
+  }
+  async function refreshFamilies() {
+    const res = await api.listFamilies(userId || undefined)
+    setFamilies(res.data || [])
+  }
   async function refreshFamilyData(fid = familyId) {
     if (!fid) { setMemberships([]); setPatients([]); setCases([]); setSelectedCaseId(''); return }
     const [m, p] = await Promise.all([api.listMemberships(fid, userId || undefined), api.listPatients(fid, userId || undefined)])
@@ -69,7 +144,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     } catch { setCases([]) }
   }
 
-  useEffect(() => { run('families', refreshFamilies) }, [])
+  useEffect(() => { run('init', async () => { await refreshMe(); await refreshFamilies() }) }, [])
   useEffect(() => { if (familyId) run('family', () => refreshFamilyData(familyId)) }, [familyId, userId])
   useEffect(() => { if (selectedPatientId) { run('details', () => refreshPatientDetails(selectedPatientId)); run('cases', () => refreshCases(selectedPatientId)) } else { setCases([]); setSelectedCaseId('') } }, [selectedPatientId, familyId])
 
@@ -77,7 +152,9 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     userId, setUserId, familyId, setFamilyId, families, memberships, patients, selectedPatientId, setSelectedPatientId,
     selectedCaseId, setSelectedCaseId, cases, selectedCase,
     loading, error, notice, setNotice, selectedFamily, selectedPatient, isAdmin,
-    run, refreshFamilies, refreshFamilyData, refreshPatientDetails, refreshCases,
+    me, myMemberships, currentRole, permissions,
+    can, canReadClinical, canWriteClinical, canManageFamily, canManageMembers, canManageMasterData, canWritePatient, needsFamilyAccess,
+    run, refreshFamilies, refreshFamilyData, refreshPatientDetails, refreshCases, refreshMe,
   }
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>
 }

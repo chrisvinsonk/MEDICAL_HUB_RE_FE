@@ -40,7 +40,7 @@ export function MedicationSchedulesModule() {
             </div>
             <h2 className="mt-2 text-xl font-semibold tracking-tight">Medication schedules &amp; reminders</h2>
           </div>
-          <PlusButton label="Add medication schedule" onClick={() => { setForm({ ...emptyForm, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC' }); setShowCreate(true) }} />
+          <PlusButton label="Add medication schedule" disabled={!s.canWriteClinical} onClick={() => { setForm({ ...emptyForm, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC' }); setShowCreate(true) }} />
         </div>
       </section>
 
@@ -63,7 +63,7 @@ export function MedicationSchedulesModule() {
         </div>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
           <button className={btnSecondary} onClick={() => setShowCreate(false)}>Cancel</button>
-          <button className={btnPrimary} onClick={()=>s.run('sched-create', async()=>{
+          <button className={btnPrimary} disabled={!s.canWriteClinical} onClick={()=>s.run('sched-create', async()=>{
             if(!form.medication_name) throw new Error('Medication name required')
             const times = form.schedule_times.split(',').map(x=>x.trim()).filter(Boolean)
             await api.createMedicationSchedule(s.familyId, { patient_id: s.selectedPatientId, medication_name: form.medication_name, medication_order_id: form.medication_order_id||null, schedule_source: form.schedule_source, is_user_confirmed_active: !!form.is_user_confirmed_active, dose_text: form.dose_text||null, route: form.route||null, frequency_text: form.frequency_text||null, schedule_times: times, timezone: form.timezone, start_date: form.start_date||null, end_date: form.end_date||null, reminders_opt_in: !!form.reminders_opt_in, reminder_preferences: form.reminder_note ? { note: form.reminder_note } : {}, notes: form.notes||null }, s.userId||undefined)
@@ -94,7 +94,7 @@ export function MedicationSchedulesModule() {
                 <Field label="Status"><select className={inputCls} value={adhForm.status} onChange={e=>setAdhForm(f=>({...f,status:e.target.value}))}><option value="taken">taken</option><option value="missed">missed</option><option value="skipped">skipped</option><option value="delayed">delayed</option><option value="unknown">unknown</option></select></Field>
                 <Field label="Dose/note"><input className={inputCls} value={adhForm.dose_text} onChange={e=>setAdhForm(f=>({...f,dose_text:e.target.value}))} /></Field>
                 <Field label="Notes"><input className={inputCls} value={adhForm.notes} onChange={e=>setAdhForm(f=>({...f,notes:e.target.value}))} /></Field>
-                <button className={btnPrimary} onClick={()=>s.run('adh-add', async()=>{ await api.addMedicationAdherence(s.familyId, selected.id, { status: adhForm.status, dose_text: adhForm.dose_text||null, notes: adhForm.notes||null }, s.userId||undefined); setAdhForm({status:'taken',dose_text:'',notes:''}); await loadAdherence(selected.id) })}>Add adherence entry</button>
+                <button className={btnPrimary} disabled={!s.canWriteClinical} onClick={()=>s.run('adh-add', async()=>{ await api.addMedicationAdherence(s.familyId, selected.id, { status: adhForm.status, dose_text: adhForm.dose_text||null, notes: adhForm.notes||null }, s.userId||undefined); setAdhForm({status:'taken',dose_text:'',notes:''}); await loadAdherence(selected.id) })}>Add adherence entry</button>
               </div>
               <div className="space-y-2 max-h-72 overflow-auto">{adherence.length===0 ? <p className={mutedText}>No adherence entries.</p> : adherence.map(a=> <div key={a.id} className="rounded-lg border border-border p-2 text-sm"><p className="font-medium capitalize">{a.status} <span className={mutedText}>· {a.entry_at ? new Date(a.entry_at).toLocaleString() : ''}</span></p><p className={mutedText}>{a.dose_text || ''} {a.notes || ''}</p></div>)}</div>
             </div>

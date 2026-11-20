@@ -235,7 +235,7 @@ export function DocumentsModule() {
             <h2 className="text-xl font-semibold tracking-tight">Documents</h2>
             <div className="flex gap-2">
               <button className={`${btnSecondary} h-10 w-10 !px-0`} title="Refresh" aria-label="Refresh" onClick={() => s.run('docs-list', loadList)} disabled={loading}><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /></button>
-              <PlusButton label="Upload document" onClick={() => { if (!s.selectedPatientId) { s.setNotice('Select a member first.'); return } setUploadForm({ title: '', category: '', document_date: '' }); setStagedFiles([]); setShowUpload(true) }} disabled={!s.selectedPatientId} />
+              <PlusButton label="Upload document" onClick={() => { if (!s.selectedPatientId) { s.setNotice('Select a member first.'); return } setUploadForm({ title: '', category: '', document_date: '' }); setStagedFiles([]); setShowUpload(true) }} disabled={!s.selectedPatientId || !s.canWriteClinical} />
             </div>
           </div>
           {uploading && <p className={`${mutedText} mt-2`}>Processing upload queue…</p>}
@@ -299,13 +299,13 @@ export function DocumentsModule() {
                     <Field label="Status"><select className={inputCls} value={metaForm.status} onChange={e => setMetaForm(m => ({ ...m, status: e.target.value }))}><option value="active">active</option><option value="unassigned">unassigned</option><option value="archived">archived</option></select></Field>
                     <Field label="Notes"><input className={inputCls} value={metaForm.notes} onChange={e => setMetaForm(m => ({ ...m, notes: e.target.value }))} /></Field>
                     <div className="flex flex-wrap gap-2 pt-1">
-                      <button className={btnPrimary} onClick={() => s.run('save-doc-meta', saveMeta)}>Save</button>
-                      <button className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20" onClick={() => s.run('delete-doc', deleteDoc)}>Delete</button>
+                      <button className={btnPrimary} disabled={!s.canWriteClinical} onClick={() => s.run('save-doc-meta', saveMeta)}>Save</button>
+                      <button className="inline-flex h-10 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/10 px-4 text-sm font-medium text-destructive hover:bg-destructive/20 disabled:opacity-50" disabled={!s.canWriteClinical} onClick={() => s.run('delete-doc', deleteDoc)}>Delete</button>
                     </div>
                   </div>
                   <div className="rounded-xl border border-border p-4 space-y-3">
                     <h3 className="font-medium">Versions</h3>
-                    <Field label="Upload new version"><input className={inputCls} type="file" accept="application/pdf,image/jpeg,image/png" onChange={e => { const f = e.target.files?.[0]; if (f) enqueueNow([f], selectedId); e.currentTarget.value = '' }} /></Field>
+                    <Field label="Upload new version"><input className={inputCls} type="file" accept="application/pdf,image/jpeg,image/png" disabled={!s.canWriteClinical} onChange={e => { const f = e.target.files?.[0]; if (f) enqueueNow([f], selectedId); e.currentTarget.value = '' }} /></Field>
                     <ul className="space-y-1 text-sm max-h-56 overflow-auto">{(detail?.versions || []).map((v: any) => <li key={v.id} className="rounded-lg bg-muted/40 p-2">v{v.version_number} · {new Date(v.uploaded_at || v.created_at).toLocaleString()}</li>)}</ul>
                   </div>
                 </div>
@@ -354,7 +354,7 @@ export function DocumentsModule() {
               </ul>
             )}
             <div className="mt-4 flex justify-end">
-              <button className={btnPrimary} onClick={() => s.run('upload-docs', async () => { submitUpload() })} disabled={uploading || stagedFiles.length === 0}>
+              <button className={btnPrimary} onClick={() => s.run('upload-docs', async () => { submitUpload() })} disabled={uploading || stagedFiles.length === 0 || !s.canWriteClinical}>
                 {uploading ? 'Uploading…' : `Upload${stagedFiles.length ? ` (${stagedFiles.length})` : ''}`}
               </button>
             </div>

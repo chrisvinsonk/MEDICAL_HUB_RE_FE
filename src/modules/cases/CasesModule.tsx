@@ -154,7 +154,7 @@ export function CasesModule() {
       <section className={cardCls}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-xl font-semibold tracking-tight">Cases</h2>
-          <PlusButton label="Create case" onClick={() => setShowCreate(true)} />
+          <PlusButton label="Create case" onClick={() => setShowCreate(true)} disabled={!s.canWriteClinical} />
         </div>
 
         {showCreate && (
@@ -162,7 +162,7 @@ export function CasesModule() {
             <input className={inputCls} placeholder="Case title" value={title} onChange={e => setTitle(e.target.value)} />
             <div className="flex gap-2">
               <button className={btnSecondary} onClick={() => { setShowCreate(false); setTitle('') }}>Cancel</button>
-              <button className={btnPrimary} disabled={!title.trim()} onClick={() => s.run('create-case', createCase)}>Create</button>
+              <button className={btnPrimary} disabled={!title.trim() || !s.canWriteClinical} onClick={() => s.run('create-case', createCase)}>Create</button>
             </div>
           </div>
         )}

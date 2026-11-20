@@ -46,7 +46,7 @@ export function InsuranceModule() {
             <h2 className="text-xl font-semibold tracking-tight">Insurance &amp; Claims</h2>
             <div className="flex flex-wrap gap-2">
               <button className={btnSecondary} onClick={()=>setShowSensitive(v=>!v)}>{showSensitive?'Mask sensitive IDs':'Reveal sensitive IDs'}</button>
-              <PlusButton label="Add policy" onClick={()=>{ setPForm(emptyPolicy); setShowPolicy(true) }} />
+              <PlusButton label="Add policy" disabled={!s.canWriteClinical} onClick={()=>{ setPForm(emptyPolicy); setShowPolicy(true) }} />
             </div>
           </div>
           <h3 className="mt-4 font-medium">Policies / coverage</h3>
@@ -61,7 +61,7 @@ export function InsuranceModule() {
               <h3 className="font-medium">Claims / preauth / bills / correspondence</h3>
               <p className={`${mutedText} mt-1`}>Track claims and related records for the selected member.</p>
             </div>
-            <PlusButton label="Add claim/record" onClick={()=>{ setCForm({ ...emptyClaim, case_id: s.selectedCaseId || '' }); setShowClaim(true) }} />
+            <PlusButton label="Add claim/record" disabled={!s.canWriteClinical} onClick={()=>{ setCForm({ ...emptyClaim, case_id: s.selectedCaseId || '' }); setShowClaim(true) }} />
           </div>
           <div className="mt-3 space-y-2">{claims.length===0 ? <p className={mutedText}>No claims.</p> : claims.map(c=> (
             <div key={c.id} className="rounded-xl border border-border p-3 text-sm"><p className="font-medium capitalize">{c.claim_type}: {c.claim_number || '—'} <span className={mutedText}>({c.status})</span></p><p className={mutedText}>Filed: {c.filed_date||'—'} · Case: {c.case_id||'—'} · Docs: {(c.linked_documents||[]).length}</p>{(c.linked_documents||[]).length>0 && <div className="mt-1 flex flex-wrap gap-2">{(c.linked_documents||[]).map((d:any)=><a key={d.id} className="underline" href={api.documentDownloadUrl(s.familyId, d.document_id)} target="_blank" rel="noreferrer">Document {String(d.document_id).slice(0,8)}</a>)}</div>}</div>
@@ -84,7 +84,7 @@ export function InsuranceModule() {
         </div>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
           <button className={btnSecondary} onClick={()=>setShowPolicy(false)}>Cancel</button>
-          <button className={btnPrimary} onClick={()=>s.run('policy-create', async()=>{ if(!pForm.insurer_name) throw new Error('Insurer required'); await api.createInsurancePolicy(s.familyId, { patient_id: s.selectedPatientId, ...pForm, coverage_start_date:pForm.coverage_start_date||null, coverage_end_date:pForm.coverage_end_date||null }, s.userId||undefined); s.setNotice('Policy saved'); setShowPolicy(false); await load() })}>Save policy</button>
+          <button className={btnPrimary} disabled={!s.canWriteClinical} onClick={()=>s.run('policy-create', async()=>{ if(!pForm.insurer_name) throw new Error('Insurer required'); await api.createInsurancePolicy(s.familyId, { patient_id: s.selectedPatientId, ...pForm, coverage_start_date:pForm.coverage_start_date||null, coverage_end_date:pForm.coverage_end_date||null }, s.userId||undefined); s.setNotice('Policy saved'); setShowPolicy(false); await load() })}>Save policy</button>
         </div>
       </Modal>
 
@@ -101,7 +101,7 @@ export function InsuranceModule() {
         </div>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
           <button className={btnSecondary} onClick={()=>setShowClaim(false)}>Cancel</button>
-          <button className={btnPrimary} onClick={()=>s.run('claim-create', async()=>{ await api.createInsuranceClaim(s.familyId, { patient_id: s.selectedPatientId, policy_id: cForm.policy_id||null, case_id: cForm.case_id||null, claim_type: cForm.claim_type, claim_number: cForm.claim_number||null, status: cForm.status, filed_date: cForm.filed_date||null, service_date: cForm.service_date||null, amount_claimed: cForm.amount_claimed||null, amount_approved: cForm.amount_approved||null, currency: cForm.currency||'USD', insurer_reference: cForm.insurer_reference||null, notes: cForm.notes||null }, s.userId||undefined); s.setNotice('Record saved'); setShowClaim(false); await load() })}>Save claim/record</button>
+          <button className={btnPrimary} disabled={!s.canWriteClinical} onClick={()=>s.run('claim-create', async()=>{ await api.createInsuranceClaim(s.familyId, { patient_id: s.selectedPatientId, policy_id: cForm.policy_id||null, case_id: cForm.case_id||null, claim_type: cForm.claim_type, claim_number: cForm.claim_number||null, status: cForm.status, filed_date: cForm.filed_date||null, service_date: cForm.service_date||null, amount_claimed: cForm.amount_claimed||null, amount_approved: cForm.amount_approved||null, currency: cForm.currency||'USD', insurer_reference: cForm.insurer_reference||null, notes: cForm.notes||null }, s.userId||undefined); s.setNotice('Record saved'); setShowClaim(false); await load() })}>Save claim/record</button>
         </div>
       </Modal>
     </div>
