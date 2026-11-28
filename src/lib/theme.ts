@@ -13,7 +13,9 @@ export function applyTheme(theme: Theme) {
   const root = document.documentElement
   root.classList.toggle('dark', theme === 'dark')
   root.style.colorScheme = theme === 'dark' ? 'dark' : 'light'
-  try { window.localStorage.setItem(KEY, theme) } catch {}
+  const themeColor = document.querySelector('meta[name="theme-color"]')
+  if (themeColor) themeColor.setAttribute('content', theme === 'dark' ? '#000000' : '#0f766e')
+  try { window.localStorage.setItem(KEY, theme) } catch { /* storage unavailable */ }
 }
 
 export function initTheme() {

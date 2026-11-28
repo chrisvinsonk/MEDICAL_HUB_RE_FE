@@ -1,54 +1,85 @@
-# Mobile (Capacitor: Android + iOS)
+# Mobile — LAN shell mode (temporary)
 
-This React/Vite app is wrapped with [Capacitor](https://capacitorjs.com/) for native Android and iOS builds.
+The Capacitor app is a **full-screen shell** for the frontend served by the MacBook. Family members install the Android/iOS app; the native WebView loads the MacBook's LAN URL directly. There is no browser chrome and no app-local backend — the backend, document service and AI service all stay on the MacBook and are reached through Vite's `/v1` proxy.
 
-## Prerequisites
-- **Node/npm** and project deps installed (`npm install`)
-- **Android:** Android Studio + Android SDK, Java/JDK configured (`JAVA_HOME`) for Gradle builds
-- **iOS:** macOS with Xcode and CocoaPods (for running on iPhone/simulator)
-- Backend services reachable from the phone (same Wi‑Fi/LAN as your dev machine, or deployed endpoints)
+> This is an intentionally janky, synthetic-only deployment for family testing. It is plain HTTP on the LAN, uses the dev-only auth bypass, and is **not** a production deployment. Do not put real records on it.
 
-## API configuration (important for real devices)
-In the browser dev setup, Vite proxies `/v1` to local services. On a native device, the app must call your machine’s LAN IP (or a hosted URL) directly.
+## 1. Start the MacBook services
 
-Create `MEDICAL_HUB_RE_FE/.env.local` (or set env vars at build time):
+Keep the existing services running:
+
 ```bash
-# Clinical API base (handles /v1 except documents routes are split below)
-VITE_API_BASE_URL=http://<YOUR_LAN_IP>:3333
-# Document service base (routes starting with /v1/documents)
-VITE_DOCUMENTS_BASE_URL=http://<YOUR_LAN_IP>:3334
+# Clinical API :3333, Document Service :3334, AI :3355 (as already used locally)
 ```
-Then rebuild and sync:
+
+In `MEDICAL_HUB_RE_FE/.env.local`, keep:
+
 ```bash
-npm run mobile:build
-# or: npm run build && npx cap sync
+VITE_CLERK_PUBLISHABLE_KEY=...
+VITE_AUTH_DISABLED=true
 ```
-> Ensure the Clinical API and Document Service bind to `0.0.0.0` (or are reachable on LAN) and that firewalls allow ports 3333/3334. The BE may also need `DOCUMENT_SERVICE_URL` configured server-side as usual.
 
-## Build & run
+`VITE_AUTH_DISABLED` only works while Vite is in dev mode; the production bundle remains Clerk-gated.
+
+Start the frontend bound to the LAN:
+
 ```bash
-# 1) Build web assets and sync to native projects
-npm run mobile:build
-
-# 2) Open native IDEs
-npm run cap:android   # opens Android Studio
-npm run cap:ios       # opens Xcode
+npm run dev:lan
 ```
-- **Android:** let Gradle sync, select your connected device/emulator, Run.
-- **iOS:** select your signing team/device in Xcode, Run. (Testing on a physical iPhone requires an Apple developer setup/signing as applicable.)
 
-## Live reload (optional)
-For faster iteration against the Vite dev server, edit `capacitor.config.ts` and set:
-```ts
-server: {
-  url: 'http://<YOUR_LAN_IP>:5173',
-  cleartext: true,
-  androidScheme: 'http',
+This runs Vite on `0.0.0.0:5173` and allows the MacBook's IP as a host. The family devices only need access to port `5173`; `/v1` requests are proxied by Vite to the MacBook's localhost services.
+
+## 2. Point the native shell at the MacBook
+
+`capacitor.config.ts` detects a private IPv4 address at sync time and writes:
+
+```json
+{
+  "server": {
+    "url": "http://<MacBook-IP>:5173",
+    "cleartext": true,
+    "androidScheme": "http"
+  }
 }
 ```
-Run `npm run dev -- --host` and then `npx cap sync` / run from the IDE. Remove `server.url` and rebuild for a bundled/offline-webview build.
 
-## Notes
-- Android manifest enables cleartext traffic and iOS Info.plist allows arbitrary loads for local/dev HTTP backends; tighten for production.
-- The UI uses responsive layouts and safe-area insets for mobile screens/notches.
-- Native project folders: `android/`, `ios/`.
+Sync it into both native projects:
+
+```bash
+npx cap sync
+```
+
+Override detection if the wrong interface is picked (for example a VPN/Docker adapter):
+
+```bash
+MEDICAL_HUB_LAN_IP=192.168.1.14 npx cap sync
+# or a full URL, including a different port
+MEDICAL_HUB_SHELL_URL=http://192.168.1.14:5173 npx cap sync
+```
+
+If the MacBook IP changes, rerun `npx cap sync`, rebuild the native app, and reinstall it on the family devices.
+
+## 3. Build and install
+
+```bash
+npx cap open android   # Android Studio: Run on device
+npx cap open ios       # Xcode: Run on device (requires signing setup)
+```
+
+Android already has `INTERNET` and `usesCleartextTraffic="true"`. iOS already has `NSAllowsArbitraryLoads=true`. Both are deliberate for this temporary HTTP LAN mode.
+
+## Native-feel details
+
+- WebView launches full-screen with the existing native icon and splash screen.
+- `viewport-fit=cover` plus global safe-area padding handle notches and status bars.
+- The status-bar/`theme-color` meta follows light/dark (AMOLED) theme.
+- Overscroll rubber-banding and tap highlights are suppressed.
+- Existing hash routing/back navigation works with the device back button.
+
+## Why not a bundled production build?
+
+A `vite build` bundle keeps the Clerk gate (`import.meta.env.DEV === false`), so it cannot use the dev auth bypass. Serving a built bundle to family members would require a separate, explicit decision to add a local-LAN bypass flag to `devAuth.ts`. That has not been done here.
+
+## Reverting to a bundled/offline shell
+
+Remove `server.url` from `capacitor.config.ts` (or set `MEDICAL_HUB_SHELL_URL` unset with no LAN IP detected), then `npm run mobile:build && npx cap sync`. The app will load the copied `dist/` assets instead of the MacBook.
