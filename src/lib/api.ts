@@ -1,7 +1,107 @@
+import { DEV_AUTH_USER_ID, isDevAuthDisabled } from '@/lib/devAuth'
+
 export type ApiError = { code?: string; message?: string };
+
+export type AiProvenance = {
+  document_version_id: string;
+  page: number;
+  span_start: number;
+  span_end: number;
+  confidence: number;
+  pipeline_version: string;
+};
+
+export type AiExtractedField = {
+  field_name: string;
+  raw_value: string;
+  normalized_value?: string | null;
+  unit?: string | null;
+  reference_range?: string | null;
+  observed_date?: string | null;
+  confidence: number;
+  provenance: AiProvenance;
+};
+
+export type AiExtractionProposal = {
+  proposal_id: string;
+  document_version_id: string;
+  fields: AiExtractedField[];
+  needs_review: boolean;
+  created_at: string;
+};
+
+export type AiReviewQueueItem = {
+  proposal_id: string;
+  document_version_id: string;
+  kind: 'classification' | 'extraction';
+  document_type?: string | null;
+  confidence: number;
+  reason: string;
+  created_at: string;
+};
+
+export type AiReviewResult = {
+  proposal_id: string;
+  decision: 'approve' | 'edit' | 'reject';
+  recorded: boolean;
+  clinical_record_id?: string | null;
+  failure_code?: string | null;
+};
+
+export type AiCitation = {
+  document_version_id: string;
+  page: number;
+  span_start: number;
+  span_end: number;
+  quote: string;
+};
+
+export type AiEvidenceResult = AiCitation & {
+  chunk_id: string;
+  score?: number;
+  document_id?: string | null;
+  case_id?: string | null;
+  reranked?: boolean;
+};
+
+export type AiJob = {
+  job_id: string;
+  document_version_id: string;
+  job_type: 'ocr' | 'classify' | 'extract' | 'embed' | 'reindex';
+  status: 'queued' | 'running' | 'succeeded' | 'failed' | 'dead_letter' | 'cancelled';
+  attempts: number;
+  created_at: string;
+  updated_at: string;
+  failure_code?: string | null;
+  next_run_at?: string | null;
+  cancel_requested?: boolean;
+};
+
+export type AiClassificationProposal = {
+  proposal_id: string;
+  document_version_id: string;
+  document_type: string;
+  confidence: number;
+  rationale: string;
+  needs_review: boolean;
+  provenance: AiProvenance;
+  created_at: string;
+};
+
+export type AiAssistantMessage = {
+  thread_id: string;
+  answer: string;
+  citations: AiCitation[];
+  abstained: boolean;
+  conflicts: string[];
+  case_id?: string | null;
+  disclaimer: string;
+  escalation: boolean;
+};
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const DOCS_BASE = (import.meta.env.VITE_DOCUMENTS_BASE_URL || API_BASE || '').replace(/\/$/, '');
+const AI_BASE = (import.meta.env.VITE_AI_BASE_URL || API_BASE || '').replace(/\/$/, '');
 
 let tokenGetter: null | (() => Promise<string | null>) = null;
 export function setTokenGetter(getter: null | (() => Promise<string | null>)) {
@@ -10,6 +110,7 @@ export function setTokenGetter(getter: null | (() => Promise<string | null>)) {
 
 function apiUrl(path: string) {
   if (/^https?:\/\//i.test(path)) return path;
+  if (path.startsWith('/v1/ai')) return `${AI_BASE}${path}`;
   if (path.startsWith('/v1/documents')) return `${DOCS_BASE}${path}`;
   return `${API_BASE}${path}`;
 }
@@ -19,7 +120,9 @@ async function request<T>(path: string, opts: RequestInit & { familyId?: string;
   if (!headers.has('content-type') && opts.body) headers.set('content-type', 'application/json');
   if (opts.familyId) headers.set('x-family-id', opts.familyId);
   // Prefer Clerk token for identity; keep x-user-id only if explicitly provided and no token flow override needed.
-  if (opts.userId) headers.set('x-user-id', opts.userId);
+  // Dev-auth mode has no signed-in user; the AI service still requires a UUID scope header.
+  const scopeUserId = path.startsWith('/v1/ai') && !opts.userId && isDevAuthDisabled() ? DEV_AUTH_USER_ID : opts.userId;
+  if (scopeUserId) headers.set('x-user-id', scopeUserId);
   if (tokenGetter) {
     try {
       const token = await tokenGetter();
@@ -150,6 +253,56 @@ export const api = {
   documentPreviewUrl: (familyId: string, id: string, versionId?: string) => {
     const qs = new URLSearchParams({ familyId, inline: '1' }); if (versionId) qs.set('version_id', versionId); return apiUrl(`/v1/documents/${id}/download?${qs.toString()}`);
   },
+  // M8/M9 AI service (all calls carry the server-side scope header pair)
+  getAiReviewQueue: (familyId: string, userId?: string) => request<AiReviewQueueItem[]>('/v1/ai/review-queue', { familyId, userId }),
+  getAiOcr: (familyId: string, documentVersionId: string, userId?: string) =>
+    request<{ pages: Array<{ page_number: number; text: string }> }>(`/v1/ai/documents/${documentVersionId}/ocr`, { familyId, userId }),
+  getAiExtractionProposal: (familyId: string, documentVersionId: string, userId?: string) =>
+    request<AiExtractionProposal>(`/v1/ai/documents/${documentVersionId}/extraction-proposals`, { familyId, userId }),
+  getAiExtractionReviews: (familyId: string, documentVersionId: string, proposalId: string, userId?: string) =>
+    request<Array<{ decision: string; reason?: string | null; created_at: string }>>(
+      `/v1/ai/documents/${documentVersionId}/extraction-proposals/${proposalId}/reviews`, { familyId, userId }
+    ),
+  createAiJob: (familyId: string, body: { job_type: AiJob['job_type']; document_version_id: string; idempotency_key: string; case_id?: string }, userId?: string) =>
+    request<{ job_id: string; status: string }>('/v1/ai/jobs', { method: 'POST', body: JSON.stringify(body), familyId, userId }),
+  listAiJobs: (familyId: string, documentVersionId: string, userId?: string) =>
+    request<AiJob[]>(`/v1/ai/documents/${documentVersionId}/jobs`, { familyId, userId }),
+  retryAiJob: (familyId: string, jobId: string, userId?: string) =>
+    request<{ job_id: string; status: string }>(`/v1/ai/jobs/${jobId}/retry`, { method: 'POST', familyId, userId }),
+  cancelAiJob: (familyId: string, jobId: string, userId?: string) =>
+    request<{ job_id: string; status: string }>(`/v1/ai/jobs/${jobId}/cancel`, { method: 'POST', familyId, userId }),
+  getAiClassificationProposal: (familyId: string, documentVersionId: string, userId?: string) =>
+    request<AiClassificationProposal>(`/v1/ai/documents/${documentVersionId}/classification-proposals`, { familyId, userId }),
+  reviewAiProposal: (
+    familyId: string,
+    documentVersionId: string,
+    proposalId: string,
+    body: {
+      decision: 'approve' | 'edit' | 'reject';
+      edited_fields?: Record<string, string>;
+      reason?: string | null;
+      patient_id?: string;
+      case_id?: string;
+      document_id?: string;
+      target_type?: string;
+      selected_fields?: string[];
+    },
+    userId?: string
+  ) => request<AiReviewResult>(
+    `/v1/ai/documents/${documentVersionId}/extraction-proposals/${proposalId}/review`,
+    { method: 'POST', body: JSON.stringify(body), familyId, userId }
+  ),
+  searchAiEvidence: (familyId: string, body: { query: string; patient_id: string; case_id?: string; top_k?: number }, userId?: string) =>
+    request<{ results: AiEvidenceResult[]; retrieval_version: string; filters: Record<string, string>; reranker_version?: string }>(
+      '/v1/ai/retrieval/search', { method: 'POST', body: JSON.stringify(body), familyId, userId }
+    ),
+  sendAiMessage: (familyId: string, patientId: string, body: { text: string; thread_id?: string; case_id?: string }, userId?: string) =>
+    request<AiAssistantMessage>(`/v1/ai/patients/${patientId}/assistant/messages`, {
+      method: 'POST', body: JSON.stringify(body), familyId, userId
+    }),
+  getAiThread: (familyId: string, patientId: string, threadId: string, userId?: string) =>
+    request<AiAssistantMessage>(`/v1/ai/patients/${patientId}/assistant/threads/${threadId}`, { familyId, userId }),
+
   // M6 timeline/search
   getPatientTimeline: (familyId: string, patientId: string, params: { limit?: number; offset?: number; case_id?: string } = {}, userId?: string) => {
     const qs = new URLSearchParams({ familyId });

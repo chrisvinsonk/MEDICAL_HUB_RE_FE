@@ -15,6 +15,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      '/v1/ai': 'http://localhost:3355',
       '/v1/documents': 'http://localhost:3334',
       '/v1': 'http://localhost:3333',
       '/health': 'http://localhost:3333',

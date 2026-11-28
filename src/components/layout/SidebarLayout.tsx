@@ -3,6 +3,7 @@ import {
   Banknote,
   BriefcaseMedical,
   ChevronDown,
+  ClipboardCheck,
   Database,
   FileStack,
   FileText,
@@ -11,6 +12,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Sparkles,
   UsersRound,
   X,
 } from 'lucide-react'
@@ -30,6 +32,8 @@ export type NavKey =
   | 'insurance'
   | 'timeline'
   | 'documents'
+  | 'verification'
+  | 'assistant'
   | 'masterdata'
 
 const navItems: Array<{ key: NavKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -37,6 +41,8 @@ const navItems: Array<{ key: NavKey; label: string; icon: React.ComponentType<{ 
   { key: 'cases', label: 'Cases', icon: BriefcaseMedical },
   { key: 'records', label: 'Encounters & Lab Tests', icon: FileText },
   { key: 'documents', label: 'Documents', icon: FileStack },
+  { key: 'verification', label: 'AI Review', icon: ClipboardCheck },
+  { key: 'assistant', label: 'Record Assistant', icon: Sparkles },
   { key: 'insurance', label: 'Insurance & Claims', icon: Banknote },
   { key: 'masterdata', label: 'Master Data', icon: Database },
 ]

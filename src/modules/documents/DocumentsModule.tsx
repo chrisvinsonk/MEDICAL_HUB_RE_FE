@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { PDFDocument } from 'pdf-lib'
-import { RefreshCw, X } from 'lucide-react'
-import { api } from '@/lib/api'
+import { ClipboardCheck, RefreshCw, RotateCcw, Sparkles, X } from 'lucide-react'
+import { api, type AiCitation, type AiJob } from '@/lib/api'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Banner, Field, Modal, PlusButton, btnPrimary, btnSecondary, cardCls, inputCls, mutedText, useAppState } from '@/modules/AppState'
+import { shortId } from '@/lib/utils'
+import { AiBadge, AiPanelHeader } from '@/modules/ai/AiUi'
 
 type QueueItem = {
   id: string
@@ -15,8 +17,24 @@ type QueueItem = {
   duplicateWarning?: boolean
 }
 
+type CitationDeepLink = {
+  citation: AiCitation
+  familyId: string
+  patientId: string
+}
+
+const CITATION_DEEPLINK_KEY = 'medical-hub.ai.citation-deeplink'
+
+function readCitationDeepLink(): CitationDeepLink | null {
+  try {
+    const raw = sessionStorage.getItem(CITATION_DEEPLINK_KEY)
+    return raw ? JSON.parse(raw) as CitationDeepLink : null
+  } catch { return null }
+}
+
 export function DocumentsModule() {
   const s = useAppState()
+  const { setNotice } = s
   const [looseDocs, setLooseDocs] = useState<any[]>([])
   const [selectedId, setSelectedId] = useState('')
   const [detail, setDetail] = useState<any | null>(null)
@@ -31,6 +49,10 @@ export function DocumentsModule() {
   const [loading, setLoading] = useState(false)
   const [showUpload, setShowUpload] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [aiCitation, setAiCitation] = useState<CitationDeepLink | null>(null)
+  const [aiJobs, setAiJobs] = useState<AiJob[]>([])
+  const [aiJobsLoading, setAiJobsLoading] = useState(false)
+  const appliedCitationRef = useRef('')
 
   const familyId = s.familyId
   const patientId = s.selectedPatientId
@@ -70,6 +92,51 @@ export function DocumentsModule() {
 
   useEffect(() => { s.run('docs-list', loadList) }, [familyId, patientId]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setEditing(false); if (selectedId) s.run('doc-detail', () => loadDetail(selectedId)) }, [selectedId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Citation deep links use #documents?doc=<version-id>&page=<n>. The payload comes from
+  // session storage and is only honoured for the active family and patient.
+  useEffect(() => {
+    function applyCitationHash() {
+      const hash = window.location.hash.replace(/^#/, '')
+      const query = hash.includes('?') ? hash.slice(hash.indexOf('?') + 1) : ''
+      const params = new URLSearchParams(query)
+      const versionId = params.get('doc')
+      if (!versionId) { appliedCitationRef.current = ''; return }
+      const page = Number(params.get('page') || '0')
+      const key = `${versionId}:${page}`
+      if (appliedCitationRef.current === key) return
+
+      const link = readCitationDeepLink()
+      if (!link?.citation || link.citation.document_version_id !== versionId || link.citation.page !== page ||
+          link.familyId !== familyId || (link.patientId && link.patientId !== patientId)) {
+        setAiCitation(null)
+        setNotice('Citation is outside the selected workspace.')
+        appliedCitationRef.current = key
+        return
+      }
+      setAiCitation(link)
+      const doc = looseDocs.find(d => ((d.versions || []) as Array<{ id: string }>).some(v => v.id === versionId))
+      if (doc) {
+        setSelectedId(doc.id)
+        appliedCitationRef.current = key
+      } else if (looseDocs.length > 0) {
+        // Only mark as applied once the list has loaded; otherwise wait for it and retry.
+        setNotice('Evidence opened; this version is not in the selected member’s loose documents.')
+        appliedCitationRef.current = key
+      }
+    }
+    applyCitationHash()
+    window.addEventListener('hashchange', applyCitationHash)
+    return () => window.removeEventListener('hashchange', applyCitationHash)
+  }, [familyId, patientId, looseDocs, setNotice])
+
+  function clearCitation() {
+    try { sessionStorage.removeItem(CITATION_DEEPLINK_KEY) } catch { /* optional */ }
+    setAiCitation(null)
+    appliedCitationRef.current = ''
+    window.history.pushState(null, '', '#documents')
+    window.dispatchEvent(new Event('hashchange'))
+  }
 
   function stageFiles(files: FileList | File[]) {
     const arr = Array.from(files || [])
@@ -223,11 +290,76 @@ export function DocumentsModule() {
   const previewUrl = useMemo(() => familyId && selectedId ? api.documentPreviewUrl(familyId, selectedId, versionId) : '', [familyId, selectedId, versionId])
   const downloadUrl = useMemo(() => familyId && selectedId ? api.documentDownloadUrl(familyId, selectedId, versionId) : '', [familyId, selectedId, versionId])
 
+  async function loadAiJobs() {
+    if (!familyId || !versionId) { setAiJobs([]); return }
+    setAiJobsLoading(true)
+    try {
+      setAiJobs(await api.listAiJobs(familyId, versionId, s.userId || undefined))
+    } catch { setAiJobs([]) } finally { setAiJobsLoading(false) }
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      if (!familyId || !versionId) { setAiJobs([]); return }
+      setAiJobsLoading(true)
+      try {
+        const jobs = await api.listAiJobs(familyId, versionId, s.userId || undefined)
+        if (!cancelled) setAiJobs(jobs)
+      } catch { if (!cancelled) setAiJobs([]) } finally { if (!cancelled) setAiJobsLoading(false) }
+    }
+    void load()
+    return () => { cancelled = true }
+  }, [familyId, versionId, s.userId])
+
+  async function enqueueAiJob(jobType: AiJob['job_type']) {
+    if (!familyId || !versionId) return
+    // Stable per day: repeated clicks return the same job instead of duplicating work.
+    const idempotencyKey = `mh-${versionId}-${jobType}-${new Date().toISOString().slice(0, 10)}`
+    await s.run('ai-enqueue-job', async () => {
+      await api.createAiJob(
+        familyId,
+        { job_type: jobType, document_version_id: versionId, idempotency_key: idempotencyKey, case_id: s.selectedCaseId || undefined },
+        s.userId || undefined
+      )
+      s.setNotice(`${jobType} job queued. AI artifacts are derived evidence, not clinical records.`)
+      setAiJobs(await api.listAiJobs(familyId, versionId, s.userId || undefined))
+    })
+  }
+
+  async function changeAiJob(jobId: string, action: 'retry' | 'cancel') {
+    if (!familyId || !versionId) return
+    await s.run(`ai-job-${action}`, async () => {
+      if (action === 'retry') await api.retryAiJob(familyId, jobId, s.userId || undefined)
+      else await api.cancelAiJob(familyId, jobId, s.userId || undefined)
+      s.setNotice(action === 'retry' ? 'AI job queued for retry.' : 'Cancellation requested for the AI job.')
+      setAiJobs(await api.listAiJobs(familyId, versionId, s.userId || undefined))
+    })
+  }
+
+  const jobTone = (status: AiJob['status']) => status === 'succeeded' ? 'success' as const : status === 'failed' || status === 'dead_letter' ? 'danger' as const : status === 'running' ? 'primary' as const : status === 'cancelled' ? 'warning' as const : 'neutral' as const
+
   if (!familyId) return <section className={cardCls}><Banner error={s.error} notice={s.notice} /></section>
 
   return (
     <div className="space-y-6">
       <Banner error={s.error} notice={s.notice} />
+
+      {aiCitation && (
+        <section className={`${cardCls} border-primary/40`}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-medium">Assistant evidence</h2>
+              <p className={`${mutedText} text-xs`}>
+                Version {aiCitation.citation.document_version_id} · page {aiCitation.citation.page} · chars {aiCitation.citation.span_start}–{aiCitation.citation.span_end}
+              </p>
+            </div>
+            <button className={btnSecondary} onClick={clearCitation}>Close evidence</button>
+          </div>
+          <blockquote className="mt-3 whitespace-pre-wrap rounded-lg border-l-2 border-primary/50 bg-muted/30 p-3 text-sm">{aiCitation.citation.quote}</blockquote>
+          <p className={`${mutedText} mt-2 text-xs`}>Source bytes are shown only from this family&apos;s document store; AI-derived text is evidence for review, not an authoritative record.</p>
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[440px_minmax(0,1fr)]">
         <section className={cardCls}>
@@ -324,6 +456,60 @@ export function DocumentsModule() {
           )}
         </section>
       </div>
+
+      {selected && versionId && !editing && (
+        <section className={cardCls}>
+          <AiPanelHeader
+            icon={<Sparkles className="h-4 w-4" />}
+            title="AI processing"
+            description={`Version ${shortId(versionId)} · local OCR, proposals and retrieval artifacts`}
+            actions={
+              <>
+                <button className={btnSecondary} onClick={() => s.run('ai-jobs-refresh', loadAiJobs)} disabled={aiJobsLoading} title="Refresh AI jobs">
+                  <RefreshCw className={`h-4 w-4 ${aiJobsLoading ? 'animate-spin' : ''}`} /> Refresh
+                </button>
+                <button className={btnSecondary} onClick={() => { window.location.hash = 'verification' }} disabled={!s.canReadClinical} title="Open AI review queue">
+                  <ClipboardCheck className="h-4 w-4" /> Review queue
+                </button>
+              </>
+            }
+          />
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button className={btnSecondary} disabled={!!s.loading || !s.canWriteClinical} onClick={() => void enqueueAiJob('ocr')}>Run OCR</button>
+            <button className={btnSecondary} disabled={!!s.loading || !s.canWriteClinical} onClick={() => void enqueueAiJob('classify')}>Classify</button>
+            <button className={btnSecondary} disabled={!!s.loading || !s.canWriteClinical} onClick={() => void enqueueAiJob('extract')}>Extract fields</button>
+            <button className={btnSecondary} disabled={!!s.loading || !s.canWriteClinical} onClick={() => void enqueueAiJob('embed')}>Prepare search</button>
+          </div>
+          <div className="mt-4 rounded-xl border border-border/60 bg-muted/20 p-3">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Jobs for this version</p>
+            {aiJobs.length === 0 ? (
+              <p className={`${mutedText} mt-2 text-sm`}>{aiJobsLoading ? 'Loading…' : 'No AI jobs have been queued for this version.'}</p>
+            ) : (
+              <ul className="mt-2 space-y-2">
+                {aiJobs.map(job => (
+                  <li key={job.job_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/60 p-2.5 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium capitalize">{job.job_type}</span>
+                      <AiBadge tone={jobTone(job.status)}>{job.status}</AiBadge>
+                      <span className={`${mutedText} text-xs`}>attempt {job.attempts} · {new Date(job.updated_at).toLocaleString()}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {job.failure_code && <span className="text-xs text-destructive">{job.failure_code}</span>}
+                      {(job.status === 'failed' || job.status === 'dead_letter') && (
+                        <button className={`${btnSecondary} h-8 px-2 text-xs`} disabled={!!s.loading} onClick={() => void changeAiJob(job.job_id, 'retry')}><RotateCcw className="h-3.5 w-3.5" /> Retry</button>
+                      )}
+                      {(job.status === 'queued' || job.status === 'running') && !job.cancel_requested && (
+                        <button className={`${btnSecondary} h-8 px-2 text-xs`} disabled={!!s.loading} onClick={() => void changeAiJob(job.job_id, 'cancel')}><X className="h-3.5 w-3.5" /> Cancel</button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <p className={`${mutedText} mt-3 text-xs`}>OCR and derived chunks/vectors are rebuildable evidence only. A clinical record is created solely through the human approval flow in the Clinical API.</p>
+        </section>
+      )}
 
       <Modal open={showUpload} title="Upload document" onClose={() => setShowUpload(false)} wide>
         <div className="space-y-4">

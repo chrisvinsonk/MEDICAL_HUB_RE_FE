@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, RefreshCw, UserCog } from 'lucide-react'
+import { Bot, ClipboardCheck, Download, RefreshCw, UserCog } from 'lucide-react'
 import { api } from '@/lib/api'
 import { Banner, btnPrimary, btnSecondary, cardCls, mutedText, useAppState } from '@/modules/AppState'
 
@@ -155,6 +155,20 @@ export function DashboardModule() {
           </button>
           <button onClick={() => { window.location.hash = 'medschedules' }} className="group rounded-xl border border-border p-4 text-left transition hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
             <p className="font-medium">Medication schedules &amp; reminders</p>
+          </button>
+          <button onClick={() => { window.location.hash = 'assistant' }} className="group flex items-start gap-3 rounded-xl border border-border p-4 text-left transition hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Bot className="h-4 w-4" /></span>
+            <span>
+              <span className="block font-medium">Record assistant</span>
+              <span className={`${mutedText} block text-xs`}>Cited answers from this member&apos;s documents</span>
+            </span>
+          </button>
+          <button onClick={() => { window.location.hash = 'verification' }} className="group flex items-start gap-3 rounded-xl border border-border p-4 text-left transition hover:border-primary/40 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><ClipboardCheck className="h-4 w-4" /></span>
+            <span>
+              <span className="block font-medium">AI review queue</span>
+              <span className={`${mutedText} block text-xs`}>Approve or reject extracted proposals</span>
+            </span>
           </button>
         </div>
       </section>

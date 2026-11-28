@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ChevronDown, ShieldAlert } from 'lucide-react'
 import { SignIn, SignUp, Show, useAuth, useUser } from '@clerk/react'
 import { api, setTokenGetter } from '@/lib/api'
+import { isDevAuthDisabled } from '@/lib/devAuth'
 import { SidebarLayout, type NavKey } from '@/components/layout/SidebarLayout'
 import { AppStateProvider, Banner, Field, btnPrimary, btnSecondary, cardCls, inputCls, mutedText, useAppState } from '@/modules/AppState'
 import { DashboardModule } from '@/modules/dashboard/DashboardModule'
@@ -13,15 +14,18 @@ import { MedicationSchedulesModule } from '@/modules/medication-schedules/Medica
 import { InsuranceModule } from '@/modules/insurance/InsuranceModule'
 import { DocumentsModule } from '@/modules/documents/DocumentsModule'
 import { TimelineModule } from '@/modules/timeline/TimelineModule'
+import { AiVerificationModule } from '@/modules/ai-verification/AiVerificationModule'
+import { AssistantModule } from '@/modules/assistant/AssistantModule'
 
 function keyFromHash(): NavKey {
-  const h = (window.location.hash || '#dashboard').replace('#', '')
+  // Deep links use #documents?doc=<version-id>&page=<n>; only the path portion selects a module.
+  const h = (window.location.hash || '#dashboard').replace('#', '').split('?')[0]
   const aliases: Record<string, NavKey> = {
     families: 'masterdata', patients: 'masterdata', members: 'masterdata', taxonomy: 'masterdata',
     appointments: 'dashboard', interoperability: 'dashboard', export: 'dashboard', clinical: 'dashboard', labtrends: 'dashboard',
   }
   const resolved = aliases[h] || h
-  const keys: NavKey[] = ['dashboard', 'cases', 'records', 'medschedules', 'insurance', 'timeline', 'documents', 'masterdata']
+  const keys: NavKey[] = ['dashboard', 'cases', 'records', 'medschedules', 'insurance', 'timeline', 'documents', 'verification', 'assistant', 'masterdata']
   return (keys as string[]).includes(resolved) ? (resolved as NavKey) : 'dashboard'
 }
 
@@ -190,6 +194,8 @@ function AppShell() {
       case 'insurance': return <InsuranceModule />
       case 'timeline': return <TimelineModule />
       case 'documents': return <DocumentsModule />
+      case 'verification': return <AiVerificationModule key={`${s.familyId}:${s.selectedPatientId}`} />
+      case 'assistant': return <AssistantModule key={`${s.familyId}:${s.selectedPatientId}`} />
       case 'masterdata': return <MasterDataModule />
       default: return <DashboardModule />
     }
@@ -235,6 +241,14 @@ function SignedInApp() {
   )
 }
 
+function DevApp() {
+  return (
+    <AppStateProvider>
+      <AppShell />
+    </AppStateProvider>
+  )
+}
+
 function AuthGate() {
   const path = window.location.pathname
   if (path.startsWith('/sign-in') || path.startsWith('/sign-up')) {
@@ -253,5 +267,6 @@ function AuthGate() {
 }
 
 export default function App() {
+  if (isDevAuthDisabled()) return <DevApp />
   return <AuthGate />
 }
